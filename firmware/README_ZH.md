@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本目录提供已实测的 ESP32-P4-WIFI6-Touch-LCD-5 出厂固件，请根据产品版本选择对应固件。
+下列出厂固件适用于基础款 ESP32-P4-WIFI6-Touch-LCD-5 和随附 OV5647 摄像头的 ESP32-P4-WIFI6-Touch-LCD-5-C。两款均按 ESP32-P4 芯片修订版选择对应的 BIN。
 
 ## 固件文件
 
@@ -26,7 +26,7 @@
    ```
 
 2. 使用 USB 数据线连接开发板，关闭占用设备串口的串口监视器。
-3. 在本 `firmware/` 目录中打开终端，将以下命令中的 `<PORT>` 替换为设备实际串口号，例如 Windows 下的 `COM5` 或 Linux 下的 `/dev/ttyACM0`。
+3. 在本 `firmware/` 目录中打开终端，将以下命令中的 `<PORT>` 替换为设备实际串口号，例如 Windows 下的 `COMx` 或 Linux 下的 `/dev/ttyACMx`。
 4. 先整片擦除 Flash，再根据产品版本烧录对应 BIN：
 
    ```sh

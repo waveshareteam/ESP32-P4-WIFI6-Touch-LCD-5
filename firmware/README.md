@@ -2,7 +2,7 @@
 
 [中文说明](README_ZH.md)
 
-This directory contains tested factory firmware for the ESP32-P4-WIFI6-Touch-LCD-5. Use the firmware appropriate for your product version.
+The factory firmware below applies to both the standard ESP32-P4-WIFI6-Touch-LCD-5 and the ESP32-P4-WIFI6-Touch-LCD-5-C, which includes an OV5647 camera. For either model, choose the BIN that matches your ESP32-P4 chip revision.
 
 ## Firmware files
 
@@ -26,7 +26,7 @@ Each factory BIN is a merged image; flash the entire file at **0x0**.
    ```
 
 2. Connect the board with a USB data cable and close any serial monitor using its port.
-3. Open a terminal in this `firmware/` directory. Replace `<PORT>` with the device's actual serial port, such as `COM5` on Windows or `/dev/ttyACM0` on Linux.
+3. Open a terminal in this `firmware/` directory. Replace `<PORT>` with the device's actual serial port, such as `COMx` on Windows or `/dev/ttyACMx` on Linux.
 4. Erase the entire Flash, then write the BIN for your product version:
 
    ```sh
