@@ -7,7 +7,7 @@ Arduino sketches and bundled libraries for the Waveshare ESP32-P4-WIFI6-Touch-LC
 
 ## Board settings (Arduino IDE)
 
-- Arduino-ESP32 core `3.3.11` (or newer 3.x).
+- Arduino-ESP32 core `3.3.11`.
 - Board: `ESP32P4 Dev Module` (`esp32:esp32:esp32p4`).
 - Menu options:
   - `Chip Variant`: `v3.00 or newer` (rev3.x boards; default)
@@ -15,7 +15,7 @@ Arduino sketches and bundled libraries for the Waveshare ESP32-P4-WIFI6-Touch-LC
   - `Flash Size`: `32 MB`
   - `Flash Mode`: `QIO`
   - `Flash Frequency`: `80 MHz`
-  - `Partition Scheme`: `13M APP / 7M data (32 MB)`
+  - `Partition Scheme`: `32M Flash (13MB APP/6.75MB SPIFFS)`
   - `Upload Mode`: `Default (USB-UART bridge)`
 - Enable PSRAM in the board settings; the display sketches require it.
 - For confirmed rev1.x ESP32-P4 silicon (including rev1.3), select
@@ -62,7 +62,7 @@ without touch instead of aborting. Coordinate behavior still requires board test
 
 ## Bundled libraries
 
-- `displays/` — board display/touch/I2C configuration and drivers (HX8394 DSI init,
+- `board_config/` — board display/touch/I2C configuration and drivers (HX8394 DSI init,
   GT911 touch, non-blocking serial log)
 - `GFX_Library_for_Arduino` — Arduino_GFX with ESP32-P4 MIPI-DSI panel support
 - `lvgl` + `lv_conf.h` — LVGL 9 for the `04_LVGLV9_Arduino` sketch

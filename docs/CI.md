@@ -2,6 +2,13 @@
 
 # CI discovery and routing
 
+The [shared build](../.github/workflows/build.yml) uses [product.json](../.github/product.json) for the default silicon configuration and combined packages.
+Two LCD5 workflows supplement it. The silicon profile workflow checks components, documentation and factory image changes and generates revision-specific ESP-IDF test bundles.
+The Arduino segment workflow packages and verifies the individual offsets from `flash_args`. Both sets of test artifacts are separate from the combined packages.
+
+When reporting a problem or proposing a change, include the chip revision, example, host and coprocessor versions, peripherals and test results. Redact credentials and device identifiers from logs and note any factory image changes.
+
+
 The ESP-IDF workflow validates the 12 first-party projects directly below
 [examples/esp-idf](../examples/esp-idf/). Embedded component test applications
 and the checked-in factory firmware are inventoried separately and are not
@@ -125,7 +132,7 @@ actual offsets rather than assuming fixed ESP32-P4 offsets, and includes
 The package preserves the build's validated flash mode, size, frequency, reset,
 and stub settings as structured manifest data; unknown or unsafe esptool
 arguments are rejected. The bundle does not contain a direct flashing helper or
-command: use only the root `Flash-CI-Firmware.cmd` entry point, which delegates
+command: use only the `.github/Flash-CI-Firmware.cmd` entry point, which delegates
 to the checked-in PowerShell orchestrator and requires an explicit `COMx` port.
 Packaging requires the actual generated build configuration (`build/config/sdkconfig.json`,
 or generated `build/sdkconfig` fallback) to contain
@@ -139,9 +146,9 @@ in with `gh auth login`. From a clean, non-detached branch with exactly one
 open non-draft PR, use the stable Windows entry point:
 
 ```text
-Flash-CI-Firmware.cmd -SelfTest
-Flash-CI-Firmware.cmd -ListOnly
-Flash-CI-Firmware.cmd -Port COMx [-Baud N]
+.github\Flash-CI-Firmware.cmd -SelfTest
+.github\Flash-CI-Firmware.cmd -ListOnly
+.github\Flash-CI-Firmware.cmd -Port COMx [-Baud N]
 ```
 
 `-SelfTest` and `-ListOnly` are offline checks: they do not access GitHub,

@@ -2,6 +2,12 @@
 
 # CI 发现与路由
 
+[共享构建](../.github/workflows/build.yml)按 [产品配置](../.github/product.json)构建默认芯片配置，生成合并包。
+LCD5 另有两项专属检查。芯片版本工作流生成带版本范围的 ESP-IDF 测试包，并检查组件、文档和出厂文件变动。
+Arduino 分段工作流按编译器生成的 `flash_args` 打包和复核各段。两种专属产物均独立于合并包。
+
+提交问题或变更时请写明芯片版本、示例、主从机固件搭配、外设和实测情况。请隐去日志中的凭据及设备信息，并说明是否涉及出厂镜像。
+
 ESP-IDF 工作流验证 [examples/esp-idf](../examples/esp-idf/) 直属的 12 个第一方工程。
 嵌入组件的测试工程和仓库中的出厂固件会被单独盘点，不会被静默加入产品示例矩阵。
 
@@ -107,7 +113,7 @@ ESP-IDF 版本和两个 profile，共得到 24 个可独立追溯的固件包。
 `bin/**`、`manifest.json` 与 `metadata/flasher_args.json`。
 包会将构建已验证的 flash mode、size、freq、reset 和 stub 设置作为结构化 manifest 数据
 保留；未知或不安全的 esptool 参数会被拒绝。包内不提供可直接绕过检查的烧录 helper 或命令；
-只能使用仓库根目录的 `Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
+只能使用仓库`.github/Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
 编排脚本，并要求显式传入 `COMx` 端口。
 打包必须读取实际生成的构建配置（`build/config/sdkconfig.json`，或生成的
 `build/sdkconfig` 回退），并确认所选 profile 的符号（`rev1_3` 为 `SELECTS_REV_LESS_V3=y`、
@@ -119,9 +125,9 @@ ESP-IDF 版本和两个 profile，共得到 24 个可独立追溯的固件包。
 干净、非 detached 的分支且恰有一个已打开、非草稿 PR 时，从稳定的 Windows 入口运行：
 
 ```text
-Flash-CI-Firmware.cmd -SelfTest
-Flash-CI-Firmware.cmd -ListOnly
-Flash-CI-Firmware.cmd -Port COMx [-Baud N]
+.github\Flash-CI-Firmware.cmd -SelfTest
+.github\Flash-CI-Firmware.cmd -ListOnly
+.github\Flash-CI-Firmware.cmd -Port COMx [-Baud N]
 ```
 
 `-SelfTest` 与 `-ListOnly` 是离线检查：不会访问 GitHub、串口设备或 artifact。普通模式

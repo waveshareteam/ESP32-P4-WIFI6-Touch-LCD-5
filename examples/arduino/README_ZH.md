@@ -15,7 +15,7 @@ OV5647 MIPI-CSI 摄像头)的 Arduino 草图与随仓库。
   - `Flash Size`:`32 MB`
   - `Flash Mode`:`QIO`
   - `Flash Frequency`:`80 MHz`
-  - `Partition Scheme`:`13M APP / 7M data (32 MB)`
+  - `Partition Scheme`:`32M Flash (13MB APP/6.75MB SPIFFS)`
   - `Upload Mode`:`Default (USB-UART 桥接)`
 - 显示类草图要求启用 PSRAM。
 - 对于已确认的 rev1.x ESP32-P4 芯片（包括 rev1.3），请选择
@@ -59,7 +59,7 @@ I2C 地址：`0x5D` 和 `0x14`。若两个地址均无响应，触摸示例会�
 
 ## 随仓库
 
-- `displays/` — 板级显示/触摸/I2C 配置与驱动(HX8394 DSI 初始化、GT911 触摸、非阻塞串口日志)
+- `board_config/` — 板级显示/触摸/I2C 配置与驱动(HX8394 DSI 初始化、GT911 触摸、非阻塞串口日志)
 - `GFX_Library_for_Arduino` — 支持 ESP32-P4 MIPI-DSI 的 Arduino_GFX
 - `lvgl` + `lv_conf.h` — `04_LVGLV9_Arduino` 使用的 LVGL 9
 
