@@ -56,8 +56,7 @@ read-only silicon probe.
 ## Brookesia dependency contract
 
 The checked-in Brookesia core identifies itself as release/v0.6 integration.
-Its esp-boost dependency uses 0.3.* on ESP-IDF 5 and exact version 0.6.0 on
-ESP-IDF 6. LVGL remains fixed at 9.5.0 because the repository's ESP-IDF 6
+It uses esp-boost 0.6.0 on ESP-IDF v6.1.1. LVGL remains fixed at 9.5.0 because the repository's ESP-IDF 6
 compatibility changes target that version.
 
 The legacy AI framework is intentionally hidden and disabled because its

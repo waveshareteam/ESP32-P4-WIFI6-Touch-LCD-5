@@ -14,12 +14,14 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 
-DEFAULT_IDF_VERSIONS = ("v5.5.5", "v6.0.2")
+PRODUCT_CONFIG = Path(__file__).resolve().parents[1] / "product.json"
+DEFAULT_IDF_VERSIONS = tuple(json.loads(PRODUCT_CONFIG.read_text(encoding="utf-8"))["esp_idf"]["versions"])
 EXAMPLE_ROOT = "examples/esp-idf"
 FIRMWARE_ROOTS = ("firmware", "Firmware", "FirmWare")
 
 # These inputs can change how every first-party example is built.
 GLOBAL_BUILD_PATTERNS = (
+    ".github/product.json",
     ".github/workflows/esp-idf-examples.yml",
     ".github/scripts/discover_esp_idf_examples.py",
     ".github/scripts/test_discover_esp_idf_examples.py",

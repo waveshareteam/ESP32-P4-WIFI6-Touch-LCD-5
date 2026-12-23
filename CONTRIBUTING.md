@@ -34,7 +34,7 @@ python .github/scripts/check_component_contracts.py
 ~~~
 
 The required ESP-IDF product builds run in GitHub Actions against the exact pull
-request head. The matrix covers every first-party example on the two versions
+request head. The matrix covers every first-party example on the version
 documented in [the CI contract](docs/CI.md).
 
 ## Pull request description

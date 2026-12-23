@@ -111,12 +111,11 @@ core `3.3.11`(启用 PSRAM),发布为真实分段包(不含 merged/整片镜像)
 
 | 开发框架 | 版本 | 矩阵构建数 |
 | --- | --- | ---: |
-| ESP-IDF | `v5.5.5` | 24（12 × 2 profile） |
-| ESP-IDF | `v6.0.2` | 24（12 × 2 profile） |
+| ESP-IDF | `v6.1.1` | 24（12 × 2 profile） |
 
 [ESP-IDF 示例工作流](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/actions/workflows/esp-idf-examples.yml)
 会始终运行轻量仓库策略任务，再根据完整 diff 只选择受影响的第一方工程。共享构建输入
-会选择完整 48 项矩阵，纯文档或仅固件变更不会消耗产品构建资源；最终汇总状态在所有
+会选择完整 24 项矩阵，纯文档或仅固件变更不会消耗产品构建资源；最终汇总状态在所有
 情况下均可见。详情请参阅 [CI 发现与路由](docs/CI_ZH.md)。
 
 CI 只验证精确 Pull Request head SHA 的编译兼容性；硬件行为仍需结合开发板、原理图和

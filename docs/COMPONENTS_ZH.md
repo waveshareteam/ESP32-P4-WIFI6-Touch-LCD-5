@@ -48,8 +48,7 @@ CI 会同时构建和发布两个 profile，烧录器在只读芯片探测后选
 
 ## Brookesia 依赖约定
 
-仓库中的 Brookesia core 标识为 release/v0.6 集成。ESP-IDF 5 使用 esp-boost 0.3.*，
-ESP-IDF 6 精确使用 0.6.0。LVGL 保持固定为 9.5.0，因为仓库的 ESP-IDF 6 兼容调整基于该版本。
+仓库中的 Brookesia core 标识为 release/v0.6 集成。ESP-IDF v6.1.1 使用 esp-boost 0.6.0。LVGL 保持固定为 9.5.0，因为仓库的 ESP-IDF 6 兼容调整基于该版本。
 
 旧版 AI framework 被有意隐藏并关闭，因为其依赖栈未包含在本产品集成中。重新启用它必须进行
 明确的 Brookesia 架构升级，并通过完整 IDF 矩阵；这不是只改 menuconfig 即可完成的工作。

@@ -121,13 +121,12 @@ core `3.3.11` with PSRAM enabled and are packaged as real offset-addressed segme
 
 | Surface | Version | Matrix builds |
 | --- | --- | ---: |
-| ESP-IDF | `v5.5.5` | 24 (12 × 2 profiles) |
-| ESP-IDF | `v6.0.2` | 24 (12 × 2 profiles) |
+| ESP-IDF | `v6.1.1` | 24 (12 × 2 profiles) |
 
 The [ESP-IDF examples workflow](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/actions/workflows/esp-idf-examples.yml)
 runs an always-visible lightweight repository-policy job, then selects only the
 first-party projects affected by the complete diff. Shared build inputs select
-the full 48-job matrix, while documentation-only and firmware-only changes do
+the full 24-job matrix, while documentation-only and firmware-only changes do
 not spend product-build capacity. The final aggregate status remains visible in
 every case. See [CI discovery and routing](docs/CI.md).
 

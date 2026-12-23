@@ -28,7 +28,7 @@ python .github/scripts/check_component_contracts.py
 ~~~
 
 必需的 ESP-IDF 产品构建会在 GitHub Actions 中针对精确的 Pull Request head 运行。
-矩阵覆盖 [CI 约定](docs/CI_ZH.md)中记录的两个版本以及全部第一方示例。
+矩阵覆盖 [CI 约定](docs/CI_ZH.md)中记录的版本以及全部第一方示例。
 
 ## Pull Request 描述
 

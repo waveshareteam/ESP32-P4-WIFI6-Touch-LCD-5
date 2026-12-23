@@ -28,11 +28,12 @@ $Projects = @(
     'examples/esp-idf/09_video_lcd_display', 'examples/esp-idf/10_mp4_player',
     'examples/esp-idf/11_esp_brookesia_phone', 'examples/esp-idf/12_usb_extend_screen'
 )
+$ProductConfig = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../.github/product.json') -Raw | ConvertFrom-Json
 $Items = @()
 $index = 1
 foreach ($project in $Projects) {
     $slug = (($project.Split('/')[-1].ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-'))
-    foreach ($version in @('v5.5.5', 'v6.0.2')) {
+    foreach ($version in $ProductConfig.esp_idf.versions) {
         foreach ($profile in @('rev1_3', 'rev3_x')) {
             $Items += [pscustomobject]@{ Index = $index; Workflow = 'esp-idf-examples.yml'; Artifact = "firmware-esp-idf-$slug-$version-$profile"; Framework = 'esp-idf'; Version = $version; SourceProject = $project; Profile = $profile }
             $index++
@@ -103,7 +104,7 @@ function Get-StateTempPath([string]$StateFile) { return Join-Path ([System.IO.Pa
 function Test-ArtifactInventory($Inventory) {
     try {
         $expected = @($Items | ForEach-Object { [string]$_.Artifact } | Sort-Object -Unique)
-        if ($expected.Count -ne 48 -or -not $Inventory -or -not $Inventory.PSObject.Properties['TotalCount'] -or -not $Inventory.PSObject.Properties['Artifacts']) { return $false }
+        if ($expected.Count -ne 24 -or -not $Inventory -or -not $Inventory.PSObject.Properties['TotalCount'] -or -not $Inventory.PSObject.Properties['Artifacts']) { return $false }
         $artifacts = @($Inventory.Artifacts)
         if ([int]$Inventory.TotalCount -ne $expected.Count -or $artifacts.Count -ne $expected.Count) { return $false }
         $names = @($artifacts | ForEach-Object { if (-not $_.PSObject.Properties['name'] -or -not $_.PSObject.Properties['expired'] -or $_.expired -ne $false) { throw 'Artifact inventory is incomplete or expired.' }; [string]$_.name })
@@ -121,7 +122,7 @@ function Get-FileSha256([string]$Path) {
 }
 
 if ($SelfTest) {
-    if ($Items.Count -ne 48) { throw 'SelfTest expected exactly 48 ESP-IDF items.' }
+    if ($Items.Count -ne 24) { throw 'SelfTest expected exactly 24 ESP-IDF items.' }
     if (@($Items | Where-Object { $_.Profile -notin @('rev1_3', 'rev3_x') -or $_.Artifact -notmatch '-(rev1_3|rev3_x)$' }).Count -ne 0) { throw 'SelfTest artifact profile inventory failed.' }
     $rev1 = ConvertFrom-EsptoolProbe "Chip is ESP32-P4; revision v1.0"
     $rev1Item = @($Items | Where-Object { $_.Profile -eq 'rev1_3' })[0]
@@ -157,7 +158,7 @@ if ($SelfTest) {
     $selfTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'waveshare-lcd5-selftest'
     $rev1State = Get-StatePath $selfTestRoot 'rev1_3'
     if ([System.IO.Path]::GetFileName($rev1State) -ne 'state-v3-rev1_3.json' -or $rev1State -eq (Join-Path $selfTestRoot 'state-v3-rev3_x.json')) { throw 'SelfTest profile state isolation failed.' }
-    $profileItemCount = 24
+    $profileItemCount = 12
     foreach ($selectedProfile in @('rev1_3', 'rev3_x')) {
         $profileItems = @($Items | Where-Object { $_.Profile -eq $selectedProfile })
         if ($profileItems.Count -ne $profileItemCount -or @($profileItems | Where-Object { $_.Profile -ne $selectedProfile }).Count -ne 0) { throw "SelfTest expected exactly $profileItemCount isolated items for $selectedProfile." }
@@ -170,7 +171,7 @@ if ($SelfTest) {
     if ($reset.CurrentIndex -ne 1 -or @($reset.ConfirmedIndexes).Count -ne 0) { throw 'SelfTest SHA reset failed.' }
     $runReset = Get-StateForArtifactRun ([pscustomobject]@{ SchemaVersion = 3; Profile = 'rev1_3'; FinalSha = ('a' * 40); RunId = '101'; CurrentIndex = 4; ConfirmedIndexes = @(1,2,3) }) ('a' * 40) 'rev1_3' '102'
     if ($runReset.CurrentIndex -ne 1 -or @($runReset.ConfirmedIndexes).Count -ne 0) { throw 'SelfTest run reset failed.' }
-    $complete = Get-StateForArtifactRun ([pscustomobject]@{ SchemaVersion = 3; Profile = 'rev1_3'; FinalSha = ('a' * 40); RunId = '101'; CurrentIndex = 24; ConfirmedIndexes = @(1..24) }) ('a' * 40) 'rev1_3' '101' $profileItemCount
+    $complete = Get-StateForArtifactRun ([pscustomobject]@{ SchemaVersion = 3; Profile = 'rev1_3'; FinalSha = ('a' * 40); RunId = '101'; CurrentIndex = 12; ConfirmedIndexes = @(1..12) }) ('a' * 40) 'rev1_3' '101' $profileItemCount
     if (-not (Test-CompletedState $complete $profileItemCount)) { throw 'SelfTest completed-state recovery failed.' }
     if ($null -ne (ConvertFrom-StateJson '{')) { throw 'SelfTest malformed state reset failed.' }
     if ([System.IO.Path]::GetDirectoryName((Get-StateTempPath $rev1State)) -ne [System.IO.Path]::GetDirectoryName($rev1State)) { throw 'SelfTest atomic state temporary path failed.' }
@@ -178,7 +179,7 @@ if ($SelfTest) {
     if (-not (Test-ArtifactInventory $fullInventory) -or (Test-ArtifactInventory ([pscustomobject]@{ TotalCount = ($Items.Count - 1); Artifacts = @($fullInventory.Artifacts | Select-Object -First ($Items.Count - 1)) }))) { throw 'SelfTest exact artifact inventory failed.' }
     $selfTestPackageRoot = Join-Path $selfTestRoot 'package'
     if ((Test-RelativePackagePath $selfTestPackageRoot ([System.IO.Path]::Combine('..', 'escape.bin'))) -or (Test-RelativePackagePath $selfTestPackageRoot (Join-Path $selfTestRoot 'escape.bin')) -or -not (Test-RelativePackagePath $selfTestPackageRoot ([System.IO.Path]::Combine('bin', 'app.bin')))) { throw 'SelfTest path boundary failed.' }
-    Write-Output 'SELF_TEST_OK items=48 profile_items=24 profiles=rev1_3,rev3_x parser=ok rev1_x=allowed rev3_x=allowed unsupported_gaps=blocked manifest_mismatch=blocked state-v3=profile-isolated transitions=23 sha_reset=ok run_reset=ok malformed_state_reset=ok atomic_state_temp=ok artifact_inventory=48-exact-unexpired completed_recovery=ok path_boundary=ok'
+    Write-Output 'SELF_TEST_OK items=24 profile_items=12 profiles=rev1_3,rev3_x parser=ok rev1_x=allowed rev3_x=allowed unsupported_gaps=blocked manifest_mismatch=blocked state-v3=profile-isolated transitions=11 sha_reset=ok run_reset=ok malformed_state_reset=ok atomic_state_temp=ok artifact_inventory=24-exact-unexpired completed_recovery=ok path_boundary=ok'
     return
 }
 if ($ListOnly) {
@@ -241,7 +242,7 @@ function Resolve-ArtifactRun([string]$GhExe, [string]$FinalSha) {
         } catch { throw "Unable to parse artifacts for successful workflow run $($run.databaseId)." }
         if (Test-ArtifactInventory $inventory) { return [string]$run.databaseId }
     }
-    throw 'No successful exact-SHA workflow run reports exactly the 48 expected unique, unexpired firmware artifacts; partial dispatch runs are rejected.'
+    throw 'No successful exact-SHA workflow run reports exactly the 24 expected unique, unexpired firmware artifacts; partial dispatch runs are rejected.'
 }
 function Read-State([string]$FinalSha, [string]$Profile, [string]$RunId, [int]$ItemCount) {
     $saved = $null
@@ -329,7 +330,7 @@ $DetectedProfile = Get-ProfileForRevision $revision.Major $revision.Minor
 if (-not $BoardProfiles.ContainsKey($DetectedProfile)) { throw "Unsupported ESP32-P4 silicon revision profile: $DetectedProfile." }
 Write-Warning 'Silicon revision does not replace PCB/electrical revision confirmation.'
 $ProfileItems = @($Items | Where-Object { $_.Profile -eq $DetectedProfile })
-if ($ProfileItems.Count -ne 24) { throw "Expected exactly 24 CI firmware items for $DetectedProfile." }
+if ($ProfileItems.Count -ne 12) { throw "Expected exactly 12 CI firmware items for $DetectedProfile." }
 $StatePath = Get-StatePath $StateRoot $DetectedProfile
 $GhExe = Resolve-Gh; Assert-ReadyPullRequest $GhExe $Branch $FinalSha; $Run = Resolve-ArtifactRun $GhExe $FinalSha
 $state = Read-State $FinalSha $DetectedProfile $Run $ProfileItems.Count

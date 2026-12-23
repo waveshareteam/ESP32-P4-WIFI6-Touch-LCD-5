@@ -12,8 +12,7 @@ ESP-IDF 工作流验证 [examples/esp-idf](../examples/esp-idf/) 直属的 12 �
 
 | 框架版本线 | CI 精确版本 | 第一方工程数 | 构建任务数 |
 | --- | --- | ---: | ---: |
-| ESP-IDF 5.5 | v5.5.5 | 12 | 24（12 × 2 profile） |
-| ESP-IDF 6.0 | v6.0.2 | 12 | 24（12 × 2 profile） |
+| ESP-IDF 6.1 | v6.1.1 | 12 | 24（12 × 2 profile） |
 
 更新工作流时需重新核对这些精确标签。构建成功只证明对应提交能够编译，不代表硬件行为
 或出厂固件兼容性已经得到验证。显示、触摸、音频、摄像头、无线和烧录行为必须在目标开发板
@@ -77,7 +76,7 @@ profile；应使用烧录器的只读探测或其他可信芯片信息确认芯�
 | `rev3_x` | `[3.0, 4.0)` | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=n` 与 `CONFIG_ESP32P4_REV_MIN_300=y` | `CONFIG_SPIRAM_SPEED_250M=y`，250 MHz | 全部 12 个第一方示例的默认值，也是 CI 的当前芯片显式 profile |
 | `rev1_3` | `[1.0, 2.0)`（rev1.x，包括 rev1.3） | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` 与 `CONFIG_ESP32P4_REV_MIN_100=y` | `CONFIG_SPIRAM_SPEED_200M=y`，200 MHz | 兼容 profile；仅用于已确认的 rev1.x 芯片 |
 
-虽然历史符号名称为 `SELECTS_REV_LESS_V3`，但两条受支持的 IDF 版本线都会为该
+虽然历史符号名称为 `SELECTS_REV_LESS_V3`，但ESP-IDF v6.1.1 会为该
 profile 生成 `CONFIG_ESP32P4_REV_MAX_FULL=199`，因此 `rev1_3` 不支持 2.x revision。
 
 示例固件包同时使用 `rev1_3` 与 `rev3_x` 两个显式 profile 构建并发布。
@@ -102,8 +101,8 @@ idf.py -B "build/$profile" -p PORT flash monitor
 ## CI 固件包与人工硬件验证
 
 每个必需的 ESP-IDF 构建会按 profile 创建名为
-`firmware-esp-idf-<project-slug>-<version>-<profile>` 的 artifact。12 个直属工程乘以两个
-ESP-IDF 版本和两个 profile，共得到 48 个可独立追溯的固件包。包由该构建真实的
+`firmware-esp-idf-<project-slug>-<version>-<profile>` 的 artifact。12 个直属工程乘以一个
+ESP-IDF 版本和两个 profile，共得到 24 个可独立追溯的固件包。包由该构建真实的
 `flasher_args.json` 生成，保留实际 offset，不猜测固定的 ESP32-P4 offset；其中包含
 `bin/**`、`manifest.json` 与 `metadata/flasher_args.json`。
 包会将构建已验证的 flash mode、size、freq、reset 和 stub 设置作为结构化 manifest 数据
@@ -127,7 +126,7 @@ Flash-CI-Firmware.cmd -Port COMx [-Baud N]
 
 `-SelfTest` 与 `-ListOnly` 是离线检查：不会访问 GitHub、串口设备或 artifact。普通模式
 必须显式传入占位符 `COMx`，绝不猜测串口设备。它只接受最终 PR HEAD SHA 的成功工作流运行，
-且该运行必须报告完整的 48 个预期、唯一且未过期的 firmware artifact；部分 dispatch 运行
+且该运行必须报告完整的 24 个预期、唯一且未过期的 firmware artifact；部分 dispatch 运行
 会被拒绝。随后它只下载选定的准确 artifact，校验 manifest 身份、每个相对二进制路径、大小、
 SHA-256、offset、重叠和 32 MiB flash 边界；之后还要求 esptool 成功退出并输出
 `Hash of data verified`。
@@ -141,5 +140,5 @@ PCB/电气 revision 确认。每次烧录后，用户必须实际检查硬件并
 或旧 schema 时会自动重置。状态写入会先在同一目录创建临时文件，再原子替换或移动到状态文件。
 
 这些 CI 固件包是测试输出，不是仓库内的出厂固件。CI 构建和完整性门禁不代表已完成物理
-测试。每块板只执行与探测所得 profile 匹配的 24 项；若要覆盖两个 profile，需要使用适配的
-开发板完成总计 48 项显式硬件验证。
+测试。每块板只执行与探测所得 profile 匹配的 12 项；若要覆盖两个 profile，需要使用适配的
+开发板完成总计 24 项显式硬件验证。

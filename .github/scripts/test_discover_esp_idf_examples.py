@@ -125,10 +125,10 @@ class RoutingContractTests(unittest.TestCase):
                 _, payload = self.repo.route("--example", value)
                 assert payload is not None
                 self.assertEqual(payload["examples"], expected_examples)
-                self.assertEqual(payload["idf_versions"], ["v5.5.5", "v6.0.2"])
+                self.assertEqual(payload["idf_versions"], ["v6.1.1"])
                 self.assertEqual(
                     len(payload["matrix"]["include"]),
-                    len(expected_examples) * 4,
+                    len(expected_examples) * 2,
                 )
 
     def test_nested_component_test_app_is_not_first_party_or_manually_selectable(self) -> None:
