@@ -32,8 +32,6 @@ BROOKESIA_MANIFEST = """dependencies:
     matches:
       - if: "idf_version >= 6.0"
         version: "0.6.0"
-      - if: "idf_version < 6.0"
-        version: "0.3.*"
     public: true
 """
 WIFI_MANIFEST = """dependencies:
@@ -42,14 +40,10 @@ WIFI_MANIFEST = """dependencies:
     matches:
       - if: "idf_version >= 6.0"
         version: ">=1.6,<2.0"
-      - if: "idf_version < 6.0"
-        version: "0.14.*"
   espressif/esp_hosted:
     matches:
       - if: "idf_version >= 6.0"
         version: ">=2.12,<3.0"
-      - if: "idf_version < 6.0"
-        version: "1.4.*"
 """
 MP4_AUDIO_MANIFEST = """dependencies:
   espressif/esp_audio_codec:
@@ -178,8 +172,13 @@ class ComponentContractTests(unittest.TestCase):
         self.repo.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/Kconfig", KCONFIG.replace("bool\n", 'bool "AI Framework"\n', 1))
         self.assertIn("BROOKESIA_AI_OPTION_EXPOSED", self.repo.codes())
 
+    def test_swapped_wifi_ranges_are_rejected(self) -> None:
+        swapped = WIFI_MANIFEST.replace(">=1.6,<2.0", "temp").replace(">=2.12,<3.0", ">=1.6,<2.0").replace("temp", ">=2.12,<3.0")
+        self.repo.write(CONTRACTS.WIFI_MANIFEST.as_posix(), swapped)
+        self.assertIn("HOSTED_WIFI_RANGE", self.repo.codes())
+
     def test_unbounded_boost_is_rejected(self) -> None:
-        self.repo.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/idf_component.yml", BROOKESIA_MANIFEST.replace('"0.3.*"', '"*"'))
+        self.repo.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/idf_component.yml", BROOKESIA_MANIFEST.replace('"0.6.0"', '"*"'))
         self.assertIn("BROOKESIA_BOOST_RANGE", self.repo.codes())
 
     def test_legacy_shared_git_pin_is_rejected(self) -> None:

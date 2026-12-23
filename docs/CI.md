@@ -8,7 +8,6 @@ The Arduino segment workflow packages and verifies the individual offsets from `
 
 When reporting a problem or proposing a change, include the chip revision, example, host and coprocessor versions, peripherals and test results. Redact credentials and device identifiers from logs and note any factory image changes.
 
-
 The ESP-IDF workflow validates the 12 first-party projects directly below
 [examples/esp-idf](../examples/esp-idf/). Embedded component test applications
 and the checked-in factory firmware are inventoried separately and are not
@@ -22,7 +21,7 @@ product examples, and cannot be selected through manual workflow dispatch.
 
 | Framework line | Exact CI release | First-party projects | Build jobs |
 | --- | --- | ---: | ---: |
-| ESP-IDF 6.1 | v6.1.1 | 12 | 24 (12 × 2 profiles) |
+| ESP-IDF | v6.1.1 | 12 | 24 (12 × 2 profiles) |
 
 The exact tags are reviewed when the workflow is updated. A successful build
 proves compile compatibility for the checked-out commit; it does not prove

@@ -77,6 +77,14 @@ def dependency_block(manifest: str, component: str) -> str | None:
     return match.group(1) if match else None
 
 
+def active_idf_version(block: str, version: str) -> bool:
+    """Check the applicable branch, without requiring a legacy fallback."""
+    return bool(re.search(
+        rf'(?m)^\s*- if: "idf_version >= 6\.0"\s+version: "{re.escape(version)}"\s*$',
+        block,
+    ))
+
+
 def check_brookesia(repo: Path) -> list[Finding]:
     findings: list[Finding] = []
     kconfig_path = BROOKESIA_ROOT / "Kconfig"
@@ -99,11 +107,10 @@ def check_brookesia(repo: Path) -> list[Finding]:
     if 'rsource "ai_framework/Kconfig"' in kconfig:
         findings.append(Finding(kconfig_path.as_posix(), "BROOKESIA_AI_KCONFIG_REACHABLE", "legacy AI sub-options must not be reachable without the dependency stack"))
 
-    boost_contract = ('if: "idf_version >= 6.0"', 'version: "0.6.0"', 'if: "idf_version < 6.0"', 'version: "0.3.*"')
     for boost_manifest_path in (manifest_path, BROOKESIA_SPEAKER_MANIFEST):
         boost = dependency_block(read(repo, boost_manifest_path), "espressif/esp-boost")
-        if not boost or any(marker not in boost for marker in boost_contract):
-            findings.append(Finding(boost_manifest_path.as_posix(), "BROOKESIA_BOOST_RANGE", "require esp-boost 0.3.* on IDF 5 and exact 0.6.0 on IDF 6"))
+        if not boost or not active_idf_version(boost, "0.6.0"):
+            findings.append(Finding(boost_manifest_path.as_posix(), "BROOKESIA_BOOST_RANGE", "require esp-boost 0.6.0 for the supported ESP-IDF release"))
     for dependency in ("esp_coze", "gmf_core", "gmf_ai_audio", "gmf_io", "gmf_misc", "gmf_audio", "esp_audio_simple_player", "esp_websocket_client"):
         if re.search(rf"(?m)^\s+espressif/{re.escape(dependency)}:\s*$", manifest):
             findings.append(Finding(manifest_path.as_posix(), "BROOKESIA_AI_DEPENDENCY_WITH_DISABLED_FEATURE", f"unexpected disabled AI dependency espressif/{dependency}"))
@@ -191,8 +198,13 @@ def check_revision_defaults(repo: Path) -> list[Finding]:
 
 def check_hosted_wifi(repo: Path) -> list[Finding]:
     manifest = read(repo, WIFI_MANIFEST)
-    required_ranges = ('version: ">=1.6,<2.0"', 'version: "0.14.*"', 'version: ">=2.12,<3.0"', 'version: "1.4.*"')
-    if all(value in manifest for value in required_ranges) and "matching slave" in manifest:
+    remote = dependency_block(manifest, "espressif/esp_wifi_remote") or ""
+    hosted = dependency_block(manifest, "espressif/esp_hosted") or ""
+    if (
+        active_idf_version(remote, ">=1.6,<2.0")
+        and active_idf_version(hosted, ">=2.12,<3.0")
+        and "matching slave" in manifest
+    ):
         return []
     return [Finding(WIFI_MANIFEST.as_posix(), "HOSTED_WIFI_RANGE", "keep the matching-slave compatibility ranges and revisit condition")]
 

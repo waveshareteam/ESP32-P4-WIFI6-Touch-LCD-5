@@ -8,5 +8,15 @@
   "arduino": {
     "core": "3.3.11",
     "fqbn": "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,FlashMode=qio,FlashFreq=80,PartitionScheme=app13M_data7M_32MB,UploadMode=default,UploadSpeed=921600"
+  },
+  "overrides": {
+    "markdown_audit": {
+      "classification_rules": [
+        {
+          "category": "embedded_upstream",
+          "patterns": ["examples/esp-idf/10_mp4_player/components/esp_extractor/README.md"]
+        }
+      ]
+    }
   }
 }

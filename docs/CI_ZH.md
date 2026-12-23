@@ -18,7 +18,7 @@ ESP-IDF 工作流验证 [examples/esp-idf](../examples/esp-idf/) 直属的 12 �
 
 | 框架版本线 | CI 精确版本 | 第一方工程数 | 构建任务数 |
 | --- | --- | ---: | ---: |
-| ESP-IDF 6.1 | v6.1.1 | 12 | 24（12 × 2 profile） |
+| ESP-IDF | v6.1.1 | 12 | 24（12 × 2 profile） |
 
 更新工作流时需重新核对这些精确标签。构建成功只证明对应提交能够编译，不代表硬件行为
 或出厂固件兼容性已经得到验证。显示、触摸、音频、摄像头、无线和烧录行为必须在目标开发板
@@ -113,7 +113,7 @@ ESP-IDF 版本和两个 profile，共得到 24 个可独立追溯的固件包。
 `bin/**`、`manifest.json` 与 `metadata/flasher_args.json`。
 包会将构建已验证的 flash mode、size、freq、reset 和 stub 设置作为结构化 manifest 数据
 保留；未知或不安全的 esptool 参数会被拒绝。包内不提供可直接绕过检查的烧录 helper 或命令；
-只能使用仓库`.github/Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
+只能使用仓库中的 `.github/Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
 编排脚本，并要求显式传入 `COMx` 端口。
 打包必须读取实际生成的构建配置（`build/config/sdkconfig.json`，或生成的
 `build/sdkconfig` 回退），并确认所选 profile 的符号（`rev1_3` 为 `SELECTS_REV_LESS_V3=y`、
