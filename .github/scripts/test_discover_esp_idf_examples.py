@@ -197,7 +197,7 @@ class RoutingContractTests(unittest.TestCase):
                     "M\t.github/scripts/test_component_contracts.py",
                     "M\t.github/scripts/evaluate_ci_result.py",
                     "M\t.github/scripts/test_evaluate_ci_result.py",
-                    "M\tconfig/markdown-audit.json",
+                    "M\t.github/markdown-audit.json",
                     "M\t.gitignore",
                 )
             )

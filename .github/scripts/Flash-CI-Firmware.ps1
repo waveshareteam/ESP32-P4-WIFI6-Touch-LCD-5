@@ -28,14 +28,14 @@ $Projects = @(
     'examples/esp-idf/09_video_lcd_display', 'examples/esp-idf/10_mp4_player',
     'examples/esp-idf/11_esp_brookesia_phone', 'examples/esp-idf/12_usb_extend_screen'
 )
-$ProductConfig = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../.github/product.json') -Raw | ConvertFrom-Json
+$ProductConfig = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../product.json') -Raw | ConvertFrom-Json
 $Items = @()
 $index = 1
 foreach ($project in $Projects) {
     $slug = (($project.Split('/')[-1].ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-'))
     foreach ($version in $ProductConfig.esp_idf.versions) {
         foreach ($profile in @('rev1_3', 'rev3_x')) {
-            $Items += [pscustomobject]@{ Index = $index; Workflow = 'esp-idf-examples.yml'; Artifact = "firmware-esp-idf-$slug-$version-$profile"; Framework = 'esp-idf'; Version = $version; SourceProject = $project; Profile = $profile }
+            $Items += [pscustomobject]@{ Index = $index; Workflow = 'lcd5-profiles.yml'; Artifact = "firmware-esp-idf-$slug-$version-$profile"; Framework = 'esp-idf'; Version = $version; SourceProject = $project; Profile = $profile }
             $index++
         }
     }
@@ -194,7 +194,7 @@ $Port = $Port.Trim().ToUpperInvariant()
 if (-not (Test-Port $Port)) { throw 'Port must be COM followed by digits, for example COMx.' }
 if ($Baud -lt 0) { throw 'Baud must be positive when supplied.' }
 
-$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $StateRoot = Join-Path $env:LOCALAPPDATA 'Waveshare\ESP32-P4-WIFI6-Touch-LCD-5\ci-firmware'
 function Resolve-Executable([string]$Name, [string[]]$Fallbacks) {
     $command = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -229,7 +229,7 @@ function Assert-ReadyPullRequest([string]$GhExe, [string]$Branch, [string]$Final
     if ($prs.Count -ne 1 -or [bool]$prs[0].isDraft -or [string]$prs[0].state -ine 'OPEN' -or [string]$prs[0].headRefName -ne $Branch -or [string]$prs[0].headRefOid -notmatch '^[0-9a-fA-F]{40}$' -or -not [string]::Equals([string]$prs[0].headRefOid, $FinalSha, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Refusing to continue: require one open non-draft PR whose exact head is local HEAD.' }
 }
 function Resolve-ArtifactRun([string]$GhExe, [string]$FinalSha) {
-    $raw = (& $GhExe run list --repo $Repo --workflow 'esp-idf-examples.yml' --commit $FinalSha --status success --limit 20 --json databaseId,headSha,conclusion,createdAt 2>&1 | Out-String)
+    $raw = (& $GhExe run list --repo $Repo --workflow 'lcd5-profiles.yml' --commit $FinalSha --status success --limit 20 --json databaseId,headSha,conclusion,createdAt 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) { throw 'Unable to list successful ESP-IDF workflow runs.' }
     $runs = @($raw | ConvertFrom-Json | Where-Object { $_.headSha -eq $FinalSha -and $_.conclusion -eq 'success' } | Sort-Object createdAt -Descending)
     if ($runs.Count -lt 1) { throw 'No successful ESP-IDF workflow run exists for the exact local HEAD SHA.' }

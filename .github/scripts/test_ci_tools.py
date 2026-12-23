@@ -23,7 +23,7 @@ def load_module(name: str, path: Path):
     return module
 
 
-packager = load_module("p4_firmware_packager", REPO_ROOT / "releases/package_firmware.py")
+packager = load_module("p4_firmware_packager", REPO_ROOT / ".github/scripts/package_firmware.py")
 
 
 class PackageTests(unittest.TestCase):
@@ -173,7 +173,7 @@ class PackageTests(unittest.TestCase):
 
 class ContractTests(unittest.TestCase):
     def test_release_review_gate_invokes_the_executable_helper_without_bypass(self) -> None:
-        workflow = (REPO_ROOT / ".github/workflows/esp-idf-examples.yml").read_text(encoding="utf-8")
+        workflow = (REPO_ROOT / ".github/workflows/lcd5-profiles.yml").read_text(encoding="utf-8")
         self.assertIn("python .github/scripts/test_evaluate_ci_result.py", workflow)
         self.assertIn("python .github/scripts/evaluate_ci_result.py", workflow)
         self.assertIn('--validate-result "$VALIDATE_RESULT"', workflow)
@@ -210,16 +210,16 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn("github.token", workflow)
 
     def test_24_artifacts_match_direct_project_inventory(self) -> None:
-        flasher = (REPO_ROOT / "scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
+        flasher = (REPO_ROOT / ".github/scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
         direct = sorted(path.name for path in (REPO_ROOT / "examples/esp-idf").iterdir() if (path / "CMakeLists.txt").is_file() and (path / "main").is_dir())
         self.assertEqual(len(direct), 12)
         self.assertIn('$Items.Count -ne 24', flasher)
         for project in direct:
             self.assertIn(f"'examples/esp-idf/{project}'", flasher)
         self.assertIn("$ProductConfig.esp_idf.versions", flasher)
-        workflow = (REPO_ROOT / ".github/workflows/esp-idf-examples.yml").read_text(encoding="utf-8")
+        workflow = (REPO_ROOT / ".github/workflows/lcd5-profiles.yml").read_text(encoding="utf-8")
         self.assertIn("shell: pwsh", workflow)
-        self.assertIn("& ./scripts/Flash-CI-Firmware.ps1 -SelfTest", workflow)
+        self.assertIn("& ./.github/scripts/Flash-CI-Firmware.ps1 -SelfTest", workflow)
         self.assertIn('actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a', workflow)
         self.assertIn('Artifact = "firmware-esp-idf-$slug-$version-$profile"', flasher)
         self.assertIn("@('rev1_3', 'rev3_x')", flasher)
@@ -234,7 +234,7 @@ class ContractTests(unittest.TestCase):
         self.assertIn('name: firmware-esp-idf-${{ matrix.project_slug }}-${{ matrix.idf_version }}-${{ matrix.profile }}', workflow)
 
     def test_flasher_static_safety_contract(self) -> None:
-        flasher = (REPO_ROOT / "scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
+        flasher = (REPO_ROOT / ".github/scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
         self.assertIn('Port is required in normal mode', flasher)
         self.assertNotIn('Get-CimInstance', flasher)
         self.assertIn('status --porcelain=v1 --untracked-files=all', flasher)
@@ -288,7 +288,7 @@ class ContractTests(unittest.TestCase):
             self.assertNotIn("flash.sh", text)
             self.assertNotIn("flash.bat", text)
             self.assertIn("Flash-CI-Firmware.cmd", text)
-        cmd_wrapper = (REPO_ROOT / 'Flash-CI-Firmware.cmd').read_text(encoding='utf-8')
+        cmd_wrapper = (REPO_ROOT / '.github/Flash-CI-Firmware.cmd').read_text(encoding='utf-8')
         self.assertIn(r'%~dp0scripts\Flash-CI-Firmware.ps1', cmd_wrapper)
 
 

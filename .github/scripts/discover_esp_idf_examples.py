@@ -22,7 +22,7 @@ FIRMWARE_ROOTS = ("firmware", "Firmware", "FirmWare")
 # These inputs can change how every first-party example is built.
 GLOBAL_BUILD_PATTERNS = (
     ".github/product.json",
-    ".github/workflows/esp-idf-examples.yml",
+    ".github/workflows/lcd5-profiles.yml",
     ".github/scripts/discover_esp_idf_examples.py",
     ".github/scripts/test_discover_esp_idf_examples.py",
     "config/**",
@@ -41,7 +41,7 @@ LIGHTWEIGHT_POLICY_PATTERNS = (
     ".github/scripts/test_component_contracts.py",
     ".github/scripts/evaluate_ci_result.py",
     ".github/scripts/test_evaluate_ci_result.py",
-    "config/markdown-audit.json",
+    ".github/markdown-audit.json",
     ".gitignore",
 )
 

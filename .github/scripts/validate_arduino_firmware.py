@@ -20,14 +20,11 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-PRODUCT = "ESP32-P4-WIFI6-Touch-LCD-5"
-ARDUINO_CORE_VERSION = "3.3.11"
-ARDUINO_TARGET = "esp32p4"
-ARDUINO_FQBN = (
-    "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,"
-    "FlashMode=qio,FlashFreq=80,PartitionScheme=app13M_data7M_32MB,"
-    "UploadMode=default,UploadSpeed=921600"
-)
+CONFIG = json.loads((Path(__file__).resolve().parents[1] / "product.json").read_text(encoding="utf-8"))
+PRODUCT = CONFIG["product"]
+ARDUINO_CORE_VERSION = CONFIG["arduino"]["core"]
+ARDUINO_TARGET = CONFIG["target"]
+ARDUINO_FQBN = CONFIG["arduino"]["fqbn"]
 ARDUINO_FLASH_CAPACITY = 32 * 1024 * 1024
 BSP_REPOSITORY = "waveshareteam/Waveshare-ESP32-components"
 BSP_COMPONENT = "bsp/esp32_p4_wifi6_touch_lcd_5"
@@ -76,8 +73,8 @@ def git_output_bytes(repo: Path, *arguments: str) -> bytes:
 def derive_current_repo_root() -> Path:
     script = Path(__file__).resolve(strict=True)
     root = Path(git_output(script.parent, "rev-parse", "--show-toplevel")).resolve(strict=True)
-    if script.parent != root / "releases":
-        raise ValueError("validate_arduino_firmware.py must run from releases/ of the product repo")
+    if script.parent != root / ".github" / "scripts":
+        raise ValueError("validate_arduino_firmware.py must run from .github/scripts/ of the product repo")
     return root
 
 

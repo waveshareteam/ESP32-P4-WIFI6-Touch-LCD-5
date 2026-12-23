@@ -1,13 +1,17 @@
-name: Build Arduino Examples
+name: LCD5 Arduino segment validation
 
 on:
   push:
     branches:
       - main
-      - master
     tags:
       - "v*"
   pull_request:
+    paths:
+      - "examples/arduino/**"
+      - ".github/product.json"
+      - ".github/scripts/*arduino*.py"
+      - ".github/workflows/lcd5-segments.yml"
   workflow_dispatch:
     inputs:
       target:
@@ -17,11 +21,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  ARDUINO_CORE_VERSION: "3.3.11"
-  ARDUINO_CORE_SOURCE_SHA: "189089bb76e74978dc95abebefdad42b0d421ba9"
-  ARDUINO_FQBN: "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,FlashMode=qio,FlashFreq=80,PartitionScheme=app13M_data7M_32MB,UploadMode=default,UploadSpeed=921600"
 
 concurrency:
   group: arduino-examples-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -35,13 +34,18 @@ jobs:
       count: ${{ steps.discover.outputs.count }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+        with:
+          repository: waveshareteam/esp32-repo-template
+          ref: v1
+          path: .ci-template
       - id: discover
         env:
           SELECTOR: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || 'all' }}
         run: |
-          python3 scripts/discover_arduino_examples.py \
-            --selector "$SELECTOR" --core "$ARDUINO_CORE_VERSION" \
-            --fqbn "$ARDUINO_FQBN" --github-output "$GITHUB_OUTPUT"
+          python3 .ci-template/ci/discover_examples.py --surface arduino \
+            --selector "$SELECTOR" \
+            --github-output "$GITHUB_OUTPUT"
 
   build-arduino:
     needs: discover-arduino
@@ -95,7 +99,7 @@ jobs:
           artifact_name="ESP32-P4-WIFI6-Touch-LCD-5-${{ matrix.name }}-arduino-${{ matrix.core }}"
           test "$(git rev-parse --verify HEAD^{commit})" = "${{ github.sha }}"
           test -z "$(git status --porcelain --untracked-files=all)"
-          python3 releases/package_arduino_firmware.py \
+          python3 .github/scripts/package_arduino_firmware.py \
             --project "${{ matrix.path }}" \
             --build-dir "build/${{ matrix.name }}-${{ matrix.core }}" \
             --name "$artifact_name" \
@@ -104,7 +108,7 @@ jobs:
             --fqbn "${{ matrix.fqbn }}" \
             --git-sha "${{ github.sha }}" \
             --output-dir release-artifacts
-          python3 releases/validate_arduino_firmware.py \
+          python3 .github/scripts/validate_arduino_firmware.py \
             --archive "release-artifacts/${artifact_name}-segments.zip" \
             --project "${{ matrix.path }}" \
             --build-dir "build/${{ matrix.name }}-${{ matrix.core }}" \

@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_SHA = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 FQBN = (
     "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,"
@@ -34,8 +34,8 @@ def load_module(name: str, path: Path):
     return module
 
 
-packager = load_module("lcd5_arduino_packager", ROOT / "releases" / "package_arduino_firmware.py")
-validator = load_module("lcd5_arduino_validator", ROOT / "releases" / "validate_arduino_firmware.py")
+packager = load_module("lcd5_arduino_packager", ROOT / ".github" / "scripts" / "package_arduino_firmware.py")
+validator = load_module("lcd5_arduino_validator", ROOT / ".github" / "scripts" / "validate_arduino_firmware.py")
 
 
 class ArduinoFirmwarePackagingTests(unittest.TestCase):
