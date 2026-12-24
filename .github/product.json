@@ -4,6 +4,7 @@
   "product_url": "https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm",
   "tier": 0,
   "target": "esp32p4",
+  "board_manager": { "board": "esp32_p4_wifi6_touch_lcd_5" },
   "esp_idf": { "versions": ["v6.1.1"] },
   "arduino": {
     "core": "3.3.11",

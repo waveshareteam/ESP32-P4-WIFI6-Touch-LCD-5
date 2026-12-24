@@ -1,5 +1,6 @@
 ## IDF Component Manager Manifest File
 dependencies:
+  waveshare/waveshare_boards: "0.4.1"
   # The host ranges are split because the checked-in product repository does
   # not rebuild the ESP32-C6 slave image. The two ranges are compile-validated
   # with their matching ESP-IDF lines; revisit them only with matching slave

@@ -57,6 +57,7 @@ jobs:
           python .github/scripts/test_evaluate_ci_result.py
           python .github/scripts/test_repository_policy.py
           python .github/scripts/test_component_contracts.py
+          python .github/scripts/test_board_build.py
           python .github/scripts/test_ci_tools.py
           python -m unittest discover -s .github/scripts -p test_arduino_firmware_packaging.py
 
@@ -149,7 +150,12 @@ jobs:
           esp_idf_version: ${{ matrix.idf_version }}
           target: esp32p4
           path: ${{ matrix.example }}
-          command: idf.py -D SDKCONFIG_DEFAULTS=sdkconfig.defaults\;sdkconfig.defaults.${{ matrix.profile }} build
+          command: |
+            set -e
+            python -m pip install --upgrade esp-bmgr-assist
+            IDF_TARGET=esp32p4 idf.py bmgr -b "${{ matrix.board }}"
+            idf.py -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.${{ matrix.profile }}" set-target esp32p4 build
+            python ../../../.github/scripts/check_board_build.py . build "${{ matrix.profile }}"
 
       - name: Package CI firmware bundle
         env:

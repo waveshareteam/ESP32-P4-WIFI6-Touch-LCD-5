@@ -14,19 +14,24 @@
 #include "esp_private/esp_cache_private.h"
 #include "esp_codec_dev.h"
 #include "driver/gpio.h"
-#include "bsp/esp-bsp.h"
+#include "lcd5_display.h"
+#include "lcd5_audio.h"
+#include "esp_lcd_mipi_dsi.h"
+#include "esp_board_device.h"
+#include "dev_fs_fat.h"
+#include "esp_vfs.h"
 #include "app_stream_adapter.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "main";
 
-#define DISPLAY_BUFFER_SIZE (BSP_LCD_H_RES * BSP_LCD_V_RES * 2)
+#define DISPLAY_BUFFER_SIZE (LCD5_WIDTH * LCD5_HEIGHT * 2)
 
-#define MP4_FILENAME   BSP_SD_MOUNT_POINT "/" CONFIG_MP4_FILENAME
+#define MP4_BUFFER_COUNT 2
 
 static esp_lcd_panel_handle_t lcd_panel;
-static esp_lcd_panel_io_handle_t lcd_io;
-static void *lcd_buffer[CONFIG_BSP_LCD_DPI_BUFFER_NUMS];
+static char media_path[sizeof(CONFIG_MP4_FILENAME) + ESP_VFS_PATH_MAX + 1];
+static void *lcd_buffer[MP4_BUFFER_COUNT];
 static SemaphoreHandle_t trans_sem = NULL;
 static app_stream_adapter_handle_t stream_adapter;
 static esp_codec_dev_handle_t g_audio_dev = NULL;  // Global audio device handle
@@ -58,15 +63,15 @@ static esp_err_t display_decoded_frame(uint8_t *buffer, uint32_t buffer_size,
 
 void app_main()
 {
-    ESP_LOGI(TAG, "Starting HDMI MP4 Player application");
+    ESP_LOGI(TAG, "Starting LCD5 MP4 Player application");
 
     // Initialize display
-    esp_err_t ret = bsp_display_new(NULL, &lcd_panel, &lcd_io);
+    esp_err_t ret = lcd5_panel_init(MP4_BUFFER_COUNT, &lcd_panel, NULL);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Failed to initialize display: %s", esp_err_to_name(ret));
         return;
     }
-    bsp_display_backlight_on();
+    ESP_ERROR_CHECK(lcd5_backlight_on());
 
     // esp_lcd_panel_mirror(lcd_panel, true, true);
 
@@ -76,18 +81,22 @@ void app_main()
     };
     esp_lcd_dpi_panel_register_event_callbacks(lcd_panel, &callbacks, NULL);
 
-    ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(lcd_panel, CONFIG_BSP_LCD_DPI_BUFFER_NUMS, &lcd_buffer[0], &lcd_buffer[1]));
+    ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(lcd_panel, MP4_BUFFER_COUNT, &lcd_buffer[0], &lcd_buffer[1]));
 
-    ret = bsp_sdcard_mount();
+    ret = esp_board_device_init("fs_sdcard");
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Failed to mount SD card");
         return;
     }
 
+    dev_fs_fat_handle_t *sd;
+    ESP_ERROR_CHECK(esp_board_device_get_handle("fs_sdcard", (void **)&sd));
+    snprintf(media_path, sizeof(media_path), "%s/%s", sd->mount_point, CONFIG_MP4_FILENAME);
+
     // Initialize audio codec
     ESP_LOGI(TAG, "Initializing audio codec...");
-    esp_codec_dev_handle_t audio_dev = bsp_audio_codec_speaker_init();
-    if (audio_dev == NULL) {
+    esp_codec_dev_handle_t audio_dev = NULL;
+    if (lcd5_speaker_init(&audio_dev) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to initialize audio codec, continuing without audio");
         g_audio_dev = NULL;
     } else {
@@ -106,7 +115,7 @@ void app_main()
         .frame_cb = display_decoded_frame,
         .user_data = custom_user_data,
         .decode_buffers = lcd_buffer,
-        .buffer_count = CONFIG_BSP_LCD_DPI_BUFFER_NUMS,
+        .buffer_count = MP4_BUFFER_COUNT,
         .buffer_size = DISPLAY_BUFFER_SIZE,
         .audio_dev = audio_dev,
         .jpeg_config = APP_STREAM_JPEG_CONFIG_DEFAULT_RGB565()
@@ -125,14 +134,14 @@ void app_main()
     ESP_LOGI(TAG, "Stream adapter initialized with %s format%s", format_str,
              audio_dev ? " and audio support" : "");
 
-    FILE *fp = fopen(MP4_FILENAME, "rb");
+    FILE *fp = fopen(media_path, "rb");
     if (fp) {
         fclose(fp);
 
-        app_stream_adapter_set_file(stream_adapter, MP4_FILENAME, g_audio_dev != NULL);
-        play_media_file(MP4_FILENAME);
+        app_stream_adapter_set_file(stream_adapter, media_path, g_audio_dev != NULL);
+        play_media_file(media_path);
     } else {
-        ESP_LOGW(TAG, "MP4 file not found: %s", MP4_FILENAME);
+        ESP_LOGW(TAG, "MP4 file not found: %s", media_path);
     }
 }
 

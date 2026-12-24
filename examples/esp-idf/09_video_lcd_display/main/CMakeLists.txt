@@ -1,7 +1,7 @@
 set(srcs "main.c" "app_video.c")
 
-idf_component_register(SRCS "${srcs}"
-                       PRIV_INCLUDE_DIRS .)
+idf_component_register(SRCS "../../common/lcd5_display.c" "../../common/lcd5_lvgl.c" "${srcs}"
+                       PRIV_INCLUDE_DIRS . ../../common)
 idf_build_get_property(build_components BUILD_COMPONENTS)
 if("lvgl__lvgl" IN_LIST build_components)
     idf_component_get_property(LVGL_LIB lvgl__lvgl COMPONENT_LIB)

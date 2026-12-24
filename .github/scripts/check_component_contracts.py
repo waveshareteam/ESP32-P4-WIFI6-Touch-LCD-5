@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -23,10 +24,11 @@ USB_DESCRIPTOR_HEADER = Path("examples/esp-idf/12_usb_extend_screen/main/tusb/us
 USB_APP_MAIN = Path("examples/esp-idf/12_usb_extend_screen/main/usb_extend_screen.c")
 ARDUINO_DSI_PANEL = Path("examples/arduino/libraries/GFX_Library_for_Arduino/src/databus/Arduino_ESP32DSIPanel.cpp")
 ARDUINO_DSI_CLOCK_VALUE = "static_cast<mipi_dsi_phy_pllref_clock_source_t>(0)"
-BSP_COMPONENT = "waveshare/esp32_p4_wifi6_touch_lcd_5"
-BSP_COMPONENT_VERSION = "^1.0.4"
-HX8394_COMPONENT = "waveshare/esp_lcd_hx8394"
-HX8394_COMPONENT_VERSION = "^2.1.0"
+BOARD_NAME = "esp32_p4_wifi6_touch_lcd_5"
+BOARD_COMPONENT = "waveshare/waveshare_boards"
+BOARD_VERSION = "0.4.1"
+LEGACY_BSP = f"waveshare/{BOARD_NAME}"
+PANEL = "waveshare/esp_lcd_hx8394"
 DISPLAY_PROJECTS = (
     "07_Displaycolorbar",
     "08_lvgl_demo_v9",
@@ -46,7 +48,7 @@ ALL_PROJECTS = (
 )
 MAIN_MANIFESTS = tuple(
     Path(f"examples/esp-idf/{project}/main/idf_component.yml")
-    for project in DISPLAY_PROJECTS
+    for project in ALL_PROJECTS
 )
 BSP_EXTRA_MANIFESTS = tuple(
     Path(f"examples/esp-idf/{project}/components/bsp_extra/idf_component.yml")
@@ -141,23 +143,21 @@ def check_registry_dependency(relative: Path, manifest: str, component: str, ver
 
 def check_managed_components(repo: Path) -> list[Finding]:
     findings: list[Finding] = []
-    for project, relative in zip(DISPLAY_PROJECTS, MAIN_MANIFESTS):
-        for component in (BSP_COMPONENT, HX8394_COMPONENT):
+    config_path = Path(".github/product.json")
+    product = json.loads(read(repo, config_path))
+    if product.get("board_manager", {}).get("board") != BOARD_NAME:
+        findings.append(Finding(str(config_path), "LCD5_BOARD", f"select {BOARD_NAME}"))
+    for project, relative in zip(ALL_PROJECTS, MAIN_MANIFESTS):
+        for component in (BOARD_COMPONENT, LEGACY_BSP, PANEL):
             local = Path(f"examples/esp-idf/{project}/components/{component.split('/', 1)[1]}")
             if (repo / local).exists():
-                findings.append(Finding(local.as_posix(), "LOCAL_MANAGED_COMPONENT_REMAINS", "remove the replaced example-local component directory"))
+                findings.append(Finding(local.as_posix(), "LOCAL_MANAGED_COMPONENT_REMAINS", "use the managed board pack"))
         manifest = read(repo, relative)
-        findings.extend(check_registry_dependency(relative, manifest, BSP_COMPONENT, BSP_COMPONENT_VERSION))
-        findings.extend(check_registry_dependency(relative, manifest, HX8394_COMPONENT, HX8394_COMPONENT_VERSION))
-    for relative in BSP_EXTRA_MANIFESTS:
-        findings.extend(
-            check_registry_dependency(
-                relative,
-                read(repo, relative),
-                BSP_COMPONENT,
-                BSP_COMPONENT_VERSION,
-            )
-        )
+        findings.extend(check_registry_dependency(relative, manifest, BOARD_COMPONENT, BOARD_VERSION))
+    for relative in MAIN_MANIFESTS + BSP_EXTRA_MANIFESTS:
+        manifest = read(repo, relative)
+        if any(f"{component}:" in manifest for component in (LEGACY_BSP, PANEL)):
+            findings.append(Finding(str(relative), "LEGACY_BOARD_DEPENDENCY", "let Board Manager select the LCD driver"))
     return findings
 
 
@@ -300,8 +300,8 @@ def check_display_resolution_contracts(repo: Path) -> list[Finding]:
 
     brookesia_main = read(repo, BROOKESIA_MAIN)
     if not re.search(
-        r"(?s)else\s+if\s*\(\(BSP_LCD_H_RES\s*==\s*720\)\s*&&\s*"
-        r"\(BSP_LCD_V_RES\s*==\s*1280\)\)\s*\{[^{}]*STYLESHEET_720_1280_DARK[^{}]*\}",
+        r"(?s)else\s+if\s*\(\(LCD5_WIDTH\s*==\s*720\)\s*&&\s*"
+        r"\(LCD5_HEIGHT\s*==\s*1280\)\)\s*\{[^{}]*STYLESHEET_720_1280_DARK[^{}]*\}",
         brookesia_main,
     ):
         findings.append(Finding(BROOKESIA_MAIN.as_posix(), "BROOKESIA_720_1280_STYLESHEET", "activate the bundled 720x1280 stylesheet for the product display"))
@@ -333,12 +333,12 @@ def check_display_resolution_contracts(repo: Path) -> list[Finding]:
     assertions_ok = all(
         marker in usb_main
         for marker in (
-            "_Static_assert(USB_EXTEND_SCREEN_H_RES == BSP_LCD_H_RES",
-            "_Static_assert(USB_EXTEND_SCREEN_V_RES == BSP_LCD_V_RES",
+            "_Static_assert(USB_EXTEND_SCREEN_H_RES == LCD5_WIDTH",
+            "_Static_assert(USB_EXTEND_SCREEN_V_RES == LCD5_HEIGHT",
         )
     )
     if not (resolution_ok and hid_order_ok and vendor_order_ok and assertions_ok):
-        findings.append(Finding(USB_DESCRIPTOR_SOURCE.as_posix(), "USB_DISPLAY_RESOLUTION", "advertise 720x1280, map HID X/Y in that order, and compile-check the values against the BSP"))
+        findings.append(Finding(USB_DESCRIPTOR_SOURCE.as_posix(), "USB_DISPLAY_RESOLUTION", "advertise 720x1280, map HID X/Y in that order, and compile-check the values against the LCD5 panel"))
     return findings
 
 

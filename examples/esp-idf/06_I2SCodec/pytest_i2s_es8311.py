@@ -19,17 +19,17 @@ def test_i2s_es8311_example_generic(dut: Dut) -> None:
     dut.expect('I \\(([0-9]+)\\) i2s_es8311: i2s driver init success')
 
 
-@pytest.mark.esp32s3
+@pytest.mark.esp32p4
 @pytest.mark.generic
 @pytest.mark.parametrize(
     'config',
     [
-        'bsp',
+        'echo',
     ],
     indirect=True,
 )
-def test_i2s_es8311_example_bsp(dut: Dut) -> None:
+def test_i2s_es8311_example_echo(dut: Dut) -> None:
     dut.expect('i2s es8311 codec example start')
     dut.expect('-----------------------------')
-    dut.expect('Using BSP for HW configuration')
     dut.expect('I \\(([0-9]+)\\) i2s_es8311: i2s driver init success')
+    dut.expect_exact('[echo] Echo start')

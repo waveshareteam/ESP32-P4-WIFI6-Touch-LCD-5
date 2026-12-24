@@ -126,6 +126,8 @@ class RoutingContractTests(unittest.TestCase):
                 assert payload is not None
                 self.assertEqual(payload["examples"], expected_examples)
                 self.assertEqual(payload["idf_versions"], ["v6.1.1"])
+                self.assertEqual({row["board"] for row in payload["matrix"]["include"]},
+                                 {"esp32_p4_wifi6_touch_lcd_5"})
                 self.assertEqual(
                     len(payload["matrix"]["include"]),
                     len(expected_examples) * 2,

@@ -31,36 +31,36 @@ menu "SD/MMC Example Configuration"
     if SOC_SDMMC_USE_GPIO_MATRIX
 
         config EXAMPLE_PIN_CMD
-            int "CMD GPIO number"
+            int "CMD GPIO number (-1 uses the board default)"
             default 35 if IDF_TARGET_ESP32S3
-            default 44 if IDF_TARGET_ESP32P4
+            default -1 if IDF_TARGET_ESP32P4
 
         config EXAMPLE_PIN_CLK
-            int "CLK GPIO number"
+            int "CLK GPIO number (-1 uses the board default)"
             default 36 if IDF_TARGET_ESP32S3
-            default 43 if IDF_TARGET_ESP32P4
+            default -1 if IDF_TARGET_ESP32P4
 
         config EXAMPLE_PIN_D0
-            int "D0 GPIO number"
+            int "D0 GPIO number (-1 uses the board default)"
             default 37 if IDF_TARGET_ESP32S3
-            default 39 if IDF_TARGET_ESP32P4
+            default -1 if IDF_TARGET_ESP32P4
 
         if EXAMPLE_SDMMC_BUS_WIDTH_4
 
             config EXAMPLE_PIN_D1
-                int "D1 GPIO number"
+                int "D1 GPIO number (-1 uses the board default)"
                 default 38 if IDF_TARGET_ESP32S3
-                default 40 if IDF_TARGET_ESP32P4
+                default -1 if IDF_TARGET_ESP32P4
 
             config EXAMPLE_PIN_D2
-                int "D2 GPIO number"
+                int "D2 GPIO number (-1 uses the board default)"
                 default 33 if IDF_TARGET_ESP32S3
-                default 41 if IDF_TARGET_ESP32P4
+                default -1 if IDF_TARGET_ESP32P4
 
             config EXAMPLE_PIN_D3
-                int "D3 GPIO number"
+                int "D3 GPIO number (-1 uses the board default)"
                 default 34 if IDF_TARGET_ESP32S3
-                default 42 if IDF_TARGET_ESP32P4
+                default -1 if IDF_TARGET_ESP32P4
 
         endif  # EXAMPLE_SDMMC_BUS_WIDTH_4
 
@@ -163,8 +163,8 @@ menu "SD/MMC Example Configuration"
 
     config EXAMPLE_SD_PWR_CTRL_LDO_IO_ID
         depends on SOC_SDMMC_IO_POWER_EXTERNAL && EXAMPLE_SD_PWR_CTRL_LDO_INTERNAL_IO
-        int "LDO ID"
-        default 4 if IDF_TARGET_ESP32P4
+        int "LDO ID (-1 uses the board default)"
+        default -1 if IDF_TARGET_ESP32P4
         help
             Please read the schematic first and input your LDO ID.
 endmenu

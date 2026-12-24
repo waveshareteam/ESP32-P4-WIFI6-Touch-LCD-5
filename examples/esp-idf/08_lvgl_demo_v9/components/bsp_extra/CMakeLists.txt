@@ -13,9 +13,10 @@ foreach(SRC_DIR IN LISTS SRC_DIRS)
 endforeach()
 
 idf_component_register(
-    SRCS ${SRCS}
+    SRCS ${SRCS} "../../../common/lcd5_audio.c"
     INCLUDE_DIRS ${INCLUDE_DIRS}
-    REQUIRES driver esp_driver_gpio esp_driver_ledc esp_driver_i2s
+    PRIV_INCLUDE_DIRS "../../../common"
+    REQUIRES esp_board_manager driver esp_driver_gpio esp_driver_ledc esp_driver_i2s
     PRIV_REQUIRES esp_timer fatfs esp_psram esp_mm esp_driver_gpio esp_driver_ledc esp_driver_i2s
 )
 

@@ -64,7 +64,7 @@ CONFIG_ESP32P4_REV_MIN_100=y
 VIDEO_DEFAULTS = REVISION_DEFAULTS + """CONFIG_CAMERA_OV5647_MIPI_RAW8_800X1280_50FPS=y
 CONFIG_CAMERA_OV5647_MIPI_DEFAULT_FMT_RAW8_800X1280_50FPS=y
 """
-BROOKESIA_MAIN = """else if ((BSP_LCD_H_RES == 720) && (BSP_LCD_V_RES == 1280))
+BROOKESIA_MAIN = """else if ((LCD5_WIDTH == 720) && (LCD5_HEIGHT == 1280))
 {
     stylesheet = new Stylesheet(STYLESHEET_720_1280_DARK);
 }
@@ -80,8 +80,8 @@ USB_DESCRIPTOR_SOURCE = """TUD_HID_REPORT_DESC_TOUCH_SCREEN(
     STRINGIFY(USB_EXTEND_SCREEN_V_RES)
 // array of pointer to string descriptors
 """
-USB_APP_MAIN = """_Static_assert(USB_EXTEND_SCREEN_H_RES == BSP_LCD_H_RES, "width");
-_Static_assert(USB_EXTEND_SCREEN_V_RES == BSP_LCD_V_RES, "height");
+USB_APP_MAIN = """_Static_assert(USB_EXTEND_SCREEN_H_RES == LCD5_WIDTH, "width");
+_Static_assert(USB_EXTEND_SCREEN_V_RES == LCD5_HEIGHT, "height");
 """
 ARDUINO_DSI_PANEL_SOURCE = """esp_lcd_dsi_bus_config_t bus_config = {
     .bus_id = 0,
@@ -112,23 +112,13 @@ class ContractRepository:
         self.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/Kconfig", KCONFIG)
         self.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/idf_component.yml", BROOKESIA_MANIFEST)
         self.write("examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/systems/speaker/idf_component.yml", BROOKESIA_MANIFEST)
-        self.write(CONTRACTS.WIFI_MANIFEST.as_posix(), WIFI_MANIFEST)
-        self.write(CONTRACTS.MP4_AUDIO_MANIFEST.as_posix(), MP4_AUDIO_MANIFEST)
+        self.write(".github/product.json", '{"board_manager":{"board":"esp32_p4_wifi6_touch_lcd_5"}}')
         self.write(CONTRACTS.I2S_MAIN_CMAKE.as_posix(), I2S_MAIN_CMAKE)
-        for project in CONTRACTS.ALL_PROJECTS[:6]:
-            self.write(
-                f"examples/esp-idf/{project}/sdkconfig.defaults",
-                REVISION_DEFAULTS,
-            )
-        for project, manifest in zip(CONTRACTS.DISPLAY_PROJECTS, CONTRACTS.MAIN_MANIFESTS):
-            dependencies = (
-                "dependencies:\n"
-                + registry_dependency(CONTRACTS.BSP_COMPONENT, CONTRACTS.BSP_COMPONENT_VERSION)
-                + registry_dependency(CONTRACTS.HX8394_COMPONENT, CONTRACTS.HX8394_COMPONENT_VERSION)
-            )
-            if project == "10_mp4_player":
-                dependencies += "  espressif/esp_audio_codec:\n    version: \"2.5.0\"\n"
-            self.write(manifest.as_posix(), dependencies)
+        for project, manifest in zip(CONTRACTS.ALL_PROJECTS, CONTRACTS.MAIN_MANIFESTS):
+            deps = {CONTRACTS.WIFI_MANIFEST: WIFI_MANIFEST,
+                    CONTRACTS.MP4_AUDIO_MANIFEST: MP4_AUDIO_MANIFEST}.get(manifest, "dependencies:\n")
+            deps += registry_dependency(CONTRACTS.BOARD_COMPONENT, CONTRACTS.BOARD_VERSION)
+            self.write(manifest.as_posix(), deps)
             self.write(f"examples/esp-idf/{project}/sdkconfig.defaults", REVISION_DEFAULTS)
         self.write("examples/esp-idf/07_Displaycolorbar/sdkconfig.defaults.esp32p4", "CONFIG_COMPILER_OPTIMIZATION_PERF=y\n")
         self.write("examples/esp-idf/12_usb_extend_screen/sdkconfig.defaults.esp32p4", REVISION_DEFAULTS)
@@ -140,11 +130,7 @@ class ContractRepository:
         self.write(CONTRACTS.USB_APP_MAIN.as_posix(), USB_APP_MAIN)
         self.write(CONTRACTS.ARDUINO_DSI_PANEL.as_posix(), ARDUINO_DSI_PANEL_SOURCE)
         for relative in CONTRACTS.BSP_EXTRA_MANIFESTS:
-            self.write(
-                relative.as_posix(),
-                "dependencies:\n"
-                + registry_dependency(CONTRACTS.BSP_COMPONENT, CONTRACTS.BSP_COMPONENT_VERSION),
-            )
+            self.write(relative.as_posix(), "dependencies:\n")
 
     def close(self) -> None:
         self.tempdir.cleanup()
@@ -184,17 +170,23 @@ class ComponentContractTests(unittest.TestCase):
     def test_legacy_shared_git_pin_is_rejected(self) -> None:
         relative = CONTRACTS.MAIN_MANIFESTS[0]
         legacy_revision = "7580ddc989c526678bd7364ece19bfdf1a2745c9"
-        self.repo.write(relative.as_posix(), "dependencies:\n" + git_dependency(CONTRACTS.BSP_COMPONENT, "bsp/esp32_p4_wifi6_touch_lcd_5", legacy_revision) + registry_dependency(CONTRACTS.HX8394_COMPONENT, CONTRACTS.HX8394_COMPONENT_VERSION))
+        self.repo.write(relative.as_posix(), "dependencies:\n" + git_dependency(CONTRACTS.BOARD_COMPONENT, "waveshare_boards", legacy_revision))
         self.assertIn("MANAGED_COMPONENT_GIT_PIN", self.repo.codes())
 
-    def test_swapped_registry_versions_are_rejected(self) -> None:
-        relative = CONTRACTS.MAIN_MANIFESTS[0]
-        self.repo.write(relative.as_posix(), "dependencies:\n" + registry_dependency(CONTRACTS.BSP_COMPONENT, CONTRACTS.HX8394_COMPONENT_VERSION) + registry_dependency(CONTRACTS.HX8394_COMPONENT, CONTRACTS.BSP_COMPONENT_VERSION))
-        self.assertIn("MANAGED_COMPONENT_REGISTRY_VERSION", self.repo.codes())
+    def test_wrong_board_is_rejected(self) -> None:
+        self.repo.write(".github/product.json", '{"board_manager":{"board":"esp32_p4_wifi6_touch_lcd_x"}}')
+        self.assertIn("LCD5_BOARD", self.repo.codes())
+
+    def test_floating_or_superseded_board_versions_are_rejected(self) -> None:
+        for version in ("^0.4.1", "0.4.0", "*"):
+            with self.subTest(version=version):
+                self.repo.write(CONTRACTS.MAIN_MANIFESTS[0].as_posix(),
+                                "dependencies:\n" + registry_dependency(CONTRACTS.BOARD_COMPONENT, version))
+                self.assertIn("MANAGED_COMPONENT_REGISTRY_VERSION", self.repo.codes())
 
     def test_git_override_is_rejected(self) -> None:
         relative = CONTRACTS.MAIN_MANIFESTS[0]
-        self.repo.write(relative.as_posix(), "dependencies:\n" + registry_dependency(CONTRACTS.BSP_COMPONENT, CONTRACTS.BSP_COMPONENT_VERSION) + "    override_path: ../replacement\n" + registry_dependency(CONTRACTS.HX8394_COMPONENT, CONTRACTS.HX8394_COMPONENT_VERSION))
+        self.repo.write(relative.as_posix(), "dependencies:\n" + registry_dependency(CONTRACTS.BOARD_COMPONENT, CONTRACTS.BOARD_VERSION) + "    override_path: ../replacement\n")
         self.assertIn("MANAGED_COMPONENT_OVERRIDE", self.repo.codes())
 
     def test_local_component_is_rejected(self) -> None:
@@ -202,10 +194,10 @@ class ComponentContractTests(unittest.TestCase):
         path.mkdir(parents=True)
         self.assertIn("LOCAL_MANAGED_COMPONENT_REMAINS", self.repo.codes())
 
-    def test_bsp_extra_wrong_version_is_rejected(self) -> None:
+    def test_bsp_extra_must_not_restore_legacy_board(self) -> None:
         relative = CONTRACTS.BSP_EXTRA_MANIFESTS[0]
         self.repo.write(relative.as_posix(), "dependencies:\n  waveshare/esp32_p4_wifi6_touch_lcd_5: \"^1.0.1\"\n")
-        self.assertIn("MANAGED_COMPONENT_REGISTRY_VERSION", self.repo.codes())
+        self.assertIn("LEGACY_BOARD_DEPENDENCY", self.repo.codes())
 
     def test_obsolete_revision_symbol_is_rejected(self) -> None:
         relative = "examples/esp-idf/07_Displaycolorbar/sdkconfig.defaults"
@@ -327,7 +319,7 @@ esp_lcd_new_dsi_bus(&bus_config, &mipi_dsi_bus);
         cases = (
             (CONTRACTS.USB_DESCRIPTOR_HEADER, USB_DESCRIPTOR_HEADER, USB_DESCRIPTOR_HEADER.replace("1280", "800")),
             (CONTRACTS.USB_DESCRIPTOR_SOURCE, USB_DESCRIPTOR_SOURCE, USB_DESCRIPTOR_SOURCE.replace("USB_EXTEND_SCREEN_H_RES, USB_EXTEND_SCREEN_V_RES", "USB_EXTEND_SCREEN_V_RES, USB_EXTEND_SCREEN_H_RES", 1)),
-            (CONTRACTS.USB_APP_MAIN, USB_APP_MAIN, USB_APP_MAIN.replace("_Static_assert(USB_EXTEND_SCREEN_H_RES == BSP_LCD_H_RES, \"width\");\n", "")),
+            (CONTRACTS.USB_APP_MAIN, USB_APP_MAIN, USB_APP_MAIN.replace("_Static_assert(USB_EXTEND_SCREEN_H_RES == LCD5_WIDTH, \"width\");\n", "")),
         )
         for relative, valid, invalid in cases:
             with self.subTest(relative=relative.as_posix()):

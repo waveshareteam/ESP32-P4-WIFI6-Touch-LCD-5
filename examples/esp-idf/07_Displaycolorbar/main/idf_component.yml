@@ -1,4 +1,3 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  waveshare/esp32_p4_wifi6_touch_lcd_5: "^1.0.4"
-  waveshare/esp_lcd_hx8394: "^2.1.0"
+  waveshare/waveshare_boards: "0.4.1"

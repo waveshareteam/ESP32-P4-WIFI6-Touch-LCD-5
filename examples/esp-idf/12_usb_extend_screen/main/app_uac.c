@@ -7,7 +7,6 @@
 #include "app_usb.h"
 #include "esp_log.h"
 #include "usb_device_uac.h"
-#include "bsp/esp-bsp.h"
 #include "usb_descriptors.h"
 
 #include "bsp_board_extra.h"
@@ -44,8 +43,8 @@ static void uac_device_set_volume_cb(uint32_t volume, void *arg)
 
 esp_err_t app_uac_init(void)
 {
-    bsp_extra_codec_init();
-    bsp_extra_codec_set_fs(CONFIG_UAC_SAMPLE_RATE, 16, CONFIG_UAC_SPEAKER_CHANNEL_NUM);
+    ESP_ERROR_CHECK(bsp_extra_codec_init());
+    ESP_ERROR_CHECK(bsp_extra_codec_set_fs(CONFIG_UAC_SAMPLE_RATE, 16, CONFIG_UAC_SPEAKER_CHANNEL_NUM));
 
     uac_device_config_t config = {
         .skip_tinyusb_init = true,

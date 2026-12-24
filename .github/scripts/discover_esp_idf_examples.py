@@ -15,7 +15,11 @@ from pathlib import Path, PurePosixPath
 
 
 PRODUCT_CONFIG = Path(__file__).resolve().parents[1] / "product.json"
-DEFAULT_IDF_VERSIONS = tuple(json.loads(PRODUCT_CONFIG.read_text(encoding="utf-8"))["esp_idf"]["versions"])
+PRODUCT = json.loads(PRODUCT_CONFIG.read_text(encoding="utf-8"))
+DEFAULT_IDF_VERSIONS = tuple(PRODUCT["esp_idf"]["versions"])
+BOARD = PRODUCT["board_manager"]["board"]
+if not re.fullmatch(r"[a-z0-9_]+", BOARD):
+    raise ValueError("Invalid Board Manager selector")
 EXAMPLE_ROOT = "examples/esp-idf"
 FIRMWARE_ROOTS = ("firmware", "Firmware", "FirmWare")
 
@@ -326,6 +330,7 @@ def build_matrix(selected: list[str]) -> dict[str, list[dict[str, str]]]:
         "include": [
             {
                 "example": example,
+                "board": BOARD,
                 "project_slug": re.sub(r"[^a-z0-9]+", "-", Path(example).name.lower()).strip("-"),
                 "idf_version": idf_version,
                 "profile": profile,
