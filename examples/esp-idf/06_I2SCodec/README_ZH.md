@@ -13,12 +13,16 @@
 
 ## 怎么运行
 
+首次烧录请写入包含新版应用分区表的完整镜像。
+
 激活 ESP-IDF v6.1.1，在本目录执行以下命令。确认芯片为 rev1.x 时将 `rev3_x` 改为 `rev1_3`，rev3.x 保持默认。
 
 ```bash
 profile=rev3_x
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" build flash monitor
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" build flash monitor
 ```
 
 ## 预期现象
@@ -27,4 +31,4 @@ idf.py -B "build/$profile" -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
 
 ## 常见问题
 
-喇叭无声时请检查编解码器初始化日志和模式选择。
+回声模式通过 I²S0 使用 ES8311 模拟输入。USB 音频示例另用 ES7210 采集麦克风信号。

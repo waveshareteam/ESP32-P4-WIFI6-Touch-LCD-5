@@ -17,27 +17,25 @@
 
 两份 `bsp_extra` 可作为后续去重候选，但必须先证明其调用点以及 USB/音频行为等价。
 
-## 托管组件版本
+## Board Manager
 
-六个显示相关示例不再携带本地 `esp32_p4_wifi6_touch_lcd_5` BSP 或
-`esp_lcd_hx8394` 驱动目录。它们的主 manifest 从 ESP Component Registry
-（waveshare 命名空间）解析这两个组件：
+12 个 ESP-IDF 工程均固定使用 [waveshare/waveshare_boards 0.4.1](https://components.espressif.com/components/waveshare/waveshare_boards/versions/0.4.1)。
+两款套装共用 [LCD-5 整板定义](https://github.com/waveshareteam/waveshare_boards/tree/v0.4.1/boards/esp32_p4_wifi6_touch_lcd_5)。
+-C 款随附 OV5647，仅 09 按需启动摄像头，与显示共享 PHY 电源、与触摸共享 I²C 总线。
 
-- BSP [`esp32_p4_wifi6_touch_lcd_5`](https://components.espressif.com/components/waveshare/esp32_p4_wifi6_touch_lcd_5) `^1.0.4`。
-- HX8394 驱动 [`esp_lcd_hx8394`](https://components.espressif.com/components/waveshare/esp_lcd_hx8394) `^2.1.0`。
+HX8394 V1 使用 720 × 1280 RGB565、58 MHz 像素时钟和两条 700 Mbit/s DSI 通道。
+PHY 时钟源保留为零，由 IDF 按芯片修订版选择。板包跳过 HX8394 独立 I²C 初始化，应用在屏幕初始化后开启背光。
+GT911 依次探测 0x5D 和 0x14，不分配复位和中断 GPIO。
 
-示例 08 和 12 的 `bsp_extra` 封装使用相同的 BSP 范围 `^1.0.4`，不会覆盖示例中的
-直接依赖。
-
-最低版本设为 1.0.4，是因为 1.0.3 显式选择了旧版 `PLL_F20M` PHY 参考时钟。
-1.0.4 将时钟源保留为零，由 ESP-IDF 根据当前 `rev1_3` 或 `rev3_x` 芯片 profile
-选择正确的时钟源。除非替代版本保留等价的 revision-aware 行为，否则不要降低此版本下限。
-
-## HX8394 初始化边界
-
-HX8394 驱动在独立默认配置下会发送 I2C 命令序列；LCD5 BSP 为本开发板集成选择跳过
-该行为。此源代码级约定不等于面板行为已获证明：变更或提升任一版本前，必须在目标开发板上
-完成 HIL 验证。
+| 示例 | 应用设置 |
+| --- | --- |
+| 01、02 | 读取所选板名，不启动无关设备。 |
+| 03、04 | I²C 控制台保留可重配的端口 0。联网前核对 ESP-Hosted SDIO 参数与板包是否一致。 |
+| 05 | SDMMC 槽 1，20 MHz，内部上拉，16 KiB 分配单元。诊断选项可覆盖默认引脚。 |
+| 06 | ES8311 使用 I²S0 双工，16 kHz、16 位立体声，384 倍主时钟，I²C0 开启内部上拉。 |
+| 07、12 | 直接访问面板，使用三缓冲。USB 示例同时使用 GT911 HID 和 ES8311、ES7210 音频接口。 |
+| 08、09、11 | LVGL 9.5.0、三缓冲和 GT911 输入。 |
+| 10 | 双缓冲，SDMMC 槽 0，高速模式，64 KiB 分配单元。扬声器初始化失败时仍可播放视频。 |
 
 ## ESP32-P4 revision 默认配置
 

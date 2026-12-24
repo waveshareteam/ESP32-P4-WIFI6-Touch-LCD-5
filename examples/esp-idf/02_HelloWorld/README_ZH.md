@@ -16,13 +16,15 @@
 
 ```bash
 profile=rev3_x
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" build flash monitor
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" build flash monitor
 ```
 
 ## 预期现象
 
-串口依次输出 `Hello world!`、芯片信息和十秒倒计时。
+串口依次输出 `Hello world!`、所选板名、芯片信息和十秒倒计时。
 
 ## 常见问题
 

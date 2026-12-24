@@ -2,10 +2,7 @@
 
 # ESP32-P4-WIFI6-Touch-LCD-5 I/O list
 
-This page is a repository-maintained I/O reference cross-checked against the
-LCD-5 BSP source and the included schematic. It is not a replacement for the
-official product manual and does not claim that every interface has completed
-hardware-in-the-loop validation.
+The [board definition and application settings](COMPONENTS.md) describe the software configuration for LCD-5 and LCD-5-C.
 
 ## Confirmed board mappings
 
@@ -39,7 +36,7 @@ used by the repository are:
 
 The schematic routes `TP_RST` through R37 (0 ohm) to GPIO23. It routes `TP_INT`
 through the optional R108 (`NC/0R`) footprint to GPIO2, so the interrupt path
-depends on the assembled resistor population. The repository driver and BSP
+depends on the assembled resistor population. The Arduino driver and Board Manager
 currently leave both pins as `GPIO_NUM_NC`; the Arduino driver therefore probes
 both legal GT911 addresses instead of claiming active reset/interrupt control.
 

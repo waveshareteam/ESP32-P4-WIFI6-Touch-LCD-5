@@ -65,11 +65,11 @@ Git diff 决定。
 路由、Markdown 和组件策略辅助脚本均配有合成测试，覆盖文档、直接源码、共享输入、
 固件、重命名/删除、未知路径及不完整 diff。
 
-## 托管组件版本
+## 整板选择
 
-显示示例 07–12 从 ESP Component Registry（waveshare 命名空间）解析 LCD5 BSP `^1.0.4`
-与 HX8394 驱动 `^2.1.0`。默认源码配置选择 rev3.x。独立的板级产品固件
-revision 任务不属于本次示例 CI 变更。
+共享构建与芯片修订版工作流均读取 [product.json](../.github/product.json)，在每个 ESP-IDF 工程中先选择 `esp32_p4_wifi6_touch_lcd_5`。
+选板生成的默认配置在 `sdkconfig.defaults` 之后生效，芯片修订版与 PSRAM 速度由随后加载的修订版文件决定。
+示例 01 和 10 另用 `sdkconfig.defaults.memory` 保持 DIO 模式。
 
 ## ESP32-P4 芯片 revision profile
 
@@ -94,9 +94,11 @@ profile 生成 `CONFIG_ESP32P4_REV_MAX_FULL=199`，因此 `rev1_3` 不支持 2.x
 
 ```bash
 profile=rev3_x  # 或 rev1_3
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" \
   -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" \
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" \
   build
 idf.py -B "build/$profile" -p PORT flash monitor
 ```

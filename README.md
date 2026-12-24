@@ -33,7 +33,7 @@ The ESP32-P4 drives the portrait display and handles audio and camera input. An 
 | Audio | ES7210, ES8311, dual microphones and speaker connector |
 | Camera and storage | MIPI-CSI, microSD |
 | Expansion | USB-to-UART, USB OTG High Speed and 40-pin header |
-| Board support | `waveshare/esp32_p4_wifi6_touch_lcd_5` and `waveshare/esp_lcd_hx8394` |
+| Board support | `waveshare/waveshare_boards` 0.4.1 · `esp32_p4_wifi6_touch_lcd_5` |
 
 ## 📦 Quick Start
 
@@ -47,6 +47,8 @@ To restore the factory demo, select the `FactoryOnly` file for **V1.3** or **V3.
 ## 🧪 Examples
 
 ### ESP-IDF
+
+LCD-5 and LCD-5-C use the same board. Run `idf.py bmgr -b esp32_p4_wifi6_touch_lcd_5` in the example directory as shown in its README. Only the camera preview needs an OV5647.
 
 | Example | Main feature |
 | --- | --- |

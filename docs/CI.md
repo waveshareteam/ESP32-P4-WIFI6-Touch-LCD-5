@@ -75,12 +75,11 @@ The routing and Markdown/component-policy helpers have synthetic tests covering
 documentation, direct source, shared inputs, firmware, rename/deletion,
 unfamiliar paths, and incomplete diff data.
 
-## Managed component versions
+## Board selection
 
-Display examples 07–12 resolve the LCD5 BSP `^1.0.4` and the HX8394 driver
-`^2.1.0` from the ESP Component Registry (waveshare namespace). Their default
-source configuration selects rev3.x. Independent product-firmware revision jobs
-remain outside this example CI change.
+Both workflows select `esp32_p4_wifi6_touch_lcd_5` from [product.json](../.github/product.json) before building each ESP-IDF project.
+The generated board defaults follow `sdkconfig.defaults`. The silicon overlay comes last for revision and PSRAM speed.
+Examples 01 and 10 also apply `sdkconfig.defaults.memory` to keep DIO flash mode.
 
 ## ESP32-P4 silicon revision profiles
 
@@ -108,9 +107,11 @@ isolate both the build directory and generated `sdkconfig`:
 
 ```bash
 profile=rev3_x  # or rev1_3
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" \
   -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" \
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" \
   build
 idf.py -B "build/$profile" -p PORT flash monitor
 ```

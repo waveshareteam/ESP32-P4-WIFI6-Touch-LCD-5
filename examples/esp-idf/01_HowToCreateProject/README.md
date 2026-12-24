@@ -4,7 +4,7 @@
 
 ## What It Does
 
-Build a project with an empty `app_main()` as a starting point.
+Use a minimal project to read the selected board name without starting any peripherals.
 
 ## Hardware Required
 
@@ -16,14 +16,16 @@ Activate ESP-IDF v6.1.1 and run these commands here. Use `rev1_3` only for confi
 
 ```bash
 profile=rev3_x
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" build flash monitor
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" build flash monitor
 ```
 
 ## Expected Result
 
-The boot log ends with the main task returning.
+The console prints `Board: esp32_p4_wifi6_touch_lcd_5` before the main task returns.
 
 ## Troubleshooting
 
-The application prints nothing. Use [Hello World](../02_HelloWorld/) to test serial output.
+This example leaves the screen off. Use [Hello World](../02_HelloWorld/) to test serial output.

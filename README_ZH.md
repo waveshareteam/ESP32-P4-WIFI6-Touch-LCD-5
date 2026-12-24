@@ -33,7 +33,7 @@ ESP32-P4 负责竖屏显示、音频处理和摄像头采集，板载 ESP32-C6 �
 | 音频 | ES7210、ES8311、双麦克风及喇叭接口 |
 | 摄像头与存储 | MIPI-CSI、microSD |
 | 扩展 | USB 转串口、USB OTG 高速接口及 40 针扩展排针 |
-| 板级支持 | `waveshare/esp32_p4_wifi6_touch_lcd_5` 和 `waveshare/esp_lcd_hx8394` |
+| 板级支持 | `waveshare/waveshare_boards` 0.4.1 · `esp32_p4_wifi6_touch_lcd_5` |
 
 ## 📦 快速开始
 
@@ -47,6 +47,8 @@ ESP32-P4 负责竖屏显示、音频处理和摄像头采集，板载 ESP32-C6 �
 ## 🧪 示例
 
 ### ESP-IDF
+
+LCD-5 与 LCD-5-C 使用同一整板定义。按各示例说明在工程目录运行 `idf.py bmgr -b esp32_p4_wifi6_touch_lcd_5`。只有摄像头预览示例需要 OV5647。
 
 | 示例 | 主要功能 |
 | --- | --- |

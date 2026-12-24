@@ -4,7 +4,7 @@
 
 ## 功能
 
-从空的 `app_main()` 开始创建应用。
+用最小工程读取所选板名，无需启动任何外设。
 
 ## 硬件需求
 
@@ -16,14 +16,16 @@
 
 ```bash
 profile=rev3_x
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" build flash monitor
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" build flash monitor
 ```
 
 ## 预期现象
 
-启动日志显示主任务返回。
+串口输出 `Board: esp32_p4_wifi6_touch_lcd_5`，随后主任务返回。
 
 ## 常见问题
 
-应用本身没有输出。可用 [Hello World](../02_HelloWorld/README_ZH.md) 检查串口。
+此示例不会点亮屏幕。可用 [Hello World](../02_HelloWorld/README_ZH.md) 检查串口。
