@@ -1,5 +1,6 @@
 #include "lcd5_display.h"
 #include "dev_display_lcd.h"
+#include "esp_lcd_hx8394.h"
 #include "dev_lcd_touch.h"
 #include "dev_ledc_ctrl.h"
 #include "esp_board_manager.h"
@@ -18,13 +19,24 @@ esp_err_t lcd5_panel_init(unsigned buffers, esp_lcd_panel_handle_t *panel,
                         cfg->frame_format == DEV_DISPLAY_LCD_FRAME_FORMAT_RGB565_LE,
                         ESP_ERR_INVALID_ARG, TAG, "Expected the 720 x 1280 LCD5 RGB565 panel");
 
+    dev_display_lcd_config_t custom = *cfg;
+#if CONFIG_LCD5_PANEL_V2
+    // Board 0.4.1 supplies V1. Use the same driver's V2 timing and lane
+    // rate as the original panel menu without changing the PHY clock source.
+    const char *bus = cfg->sub_cfg.dsi.dsi_name;
+    esp_lcd_dsi_bus_config_t *bus_cfg;
+    ESP_RETURN_ON_ERROR(esp_board_periph_get_config(bus, (void **)&bus_cfg), TAG, "DSI config");
+    esp_lcd_dsi_bus_config_t dsi = *bus_cfg;
+    dsi.lane_bit_rate_mbps = HX8394_DSI_LANE_BITRATE_MBPS;
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config(bus, &dsi, sizeof(dsi)), TAG, "V2 DSI");
+    const esp_lcd_dpi_panel_config_t v2 = HX8394_720_1280_PANEL_V2_DPI_CONFIG(LCD_COLOR_FMT_RGB565);
+    custom.sub_cfg.dsi.dpi_config.dpi_clock_freq_mhz = v2.dpi_clock_freq_mhz;
+    custom.sub_cfg.dsi.dpi_config.video_timing = v2.video_timing;
+#endif
     // MP4 uses two buffers. Never change the read-only generated descriptor.
-    if (buffers != cfg->sub_cfg.dsi.dpi_config.num_fbs) {
-        dev_display_lcd_config_t custom = *cfg;
-        custom.sub_cfg.dsi.dpi_config.num_fbs = buffers;
-        ESP_RETURN_ON_ERROR(esp_board_device_override_config("display_lcd", &custom, sizeof(custom)),
-                            TAG, "LCD buffers");
-    }
+    custom.sub_cfg.dsi.dpi_config.num_fbs = buffers;
+    ESP_RETURN_ON_ERROR(esp_board_device_override_config("display_lcd", &custom, sizeof(custom)),
+                        TAG, "LCD settings");
     // The generated LEDC device starts at zero. Leave the panel dark until
     // the caller has finished bringing up the panel or LVGL and touch.
     ESP_RETURN_ON_ERROR(esp_board_device_init("lcd_brightness"), TAG, "Backlight init");

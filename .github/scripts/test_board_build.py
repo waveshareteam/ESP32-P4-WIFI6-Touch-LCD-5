@@ -22,6 +22,16 @@ class BoardBuildTests(unittest.TestCase):
     def test_direct_panel_without_lvgl(self):
         self.check()
 
+    def test_v2_needs_driver_timing_and_lane_rate(self):
+        self.config["LCD5_PANEL_V2"] = True
+        with self.assertRaisesRegex(ValueError, "BITRATE"):
+            self.check()
+        self.config["ESP_LCD_HX8394_DSI_LANE_BITRATE_MBPS"] = 800
+        with self.assertRaisesRegex(ValueError, "PANEL_V2"):
+            self.check()
+        self.config["ESP_LCD_HX8394_PANEL_V2"] = True
+        self.check()
+
     def test_revision_defaults_must_not_override_profile(self):
         self.config["SPIRAM_SPEED"] = 250
         with self.assertRaisesRegex(ValueError, "SPIRAM_SPEED"):

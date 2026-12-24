@@ -69,3 +69,5 @@ menu "HDMI MP4 Player Configuration"
     endmenu
 
 endmenu
+
+rsource "../../common/Kconfig.lcd5"

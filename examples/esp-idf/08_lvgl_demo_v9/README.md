@@ -12,6 +12,8 @@ Run the LVGL 9 benchmark on the LCD.
 
 ## How to Run
 
+For a V2 panel, insert `menuconfig` before `build` and enable **Use HX8394 V2 panel timing (65 MHz)**. V1 is the default.
+
 Activate ESP-IDF v6.1.1 and run these commands here. Use `rev1_3` only for confirmed rev1.x silicon and `rev3_x` for rev3.x.
 
 ```bash

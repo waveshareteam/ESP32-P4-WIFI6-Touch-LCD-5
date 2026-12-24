@@ -25,6 +25,7 @@ The [LCD-5 definition](https://github.com/waveshareteam/waveshare_boards/tree/v0
 The -C kit includes the OV5647. Only 09 starts the camera, sharing the display PHY supply and the touch bus.
 
 The HX8394 V1 panel uses RGB565, 720 × 1280 at 58 MHz and two DSI lanes at 700 Mbit/s each.
+For a confirmed V2 panel, enable `LCD5_PANEL_V2` in menuconfig to select the original 65 MHz timing and 800 Mbit/s per lane. Panel version is independent of the chip revision and camera kit.
 The PHY clock source remains zero for revision-aware selection. The board disables the standalone HX8394 I²C sequence.
 The application enables the backlight after panel initialization. The GT911 driver probes 0x5D then 0x14, with no reset or interrupt GPIO.
 

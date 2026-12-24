@@ -13,6 +13,7 @@ def verify(project, description, config, dependencies, profile):
         "rev3_x": (300, 399, 250),
     }
     minimum, maximum, speed = settings[profile]
+    v2 = bool(config.get("LCD5_PANEL_V2"))
     expected = {
         "ESP_BOARD_NAME": BOARD_NAME,
         "ESP32P4_REV_MIN_FULL": minimum,
@@ -20,10 +21,12 @@ def verify(project, description, config, dependencies, profile):
         "SPIRAM_SPEED": speed,
         "ESPTOOLPY_FLASHSIZE": "32MB",
         "ESP_LCD_HX8394_SKIP_I2C_INIT": True,
-        "ESP_LCD_HX8394_DSI_LANE_BITRATE_MBPS": 700,
+        "ESP_LCD_HX8394_DSI_LANE_BITRATE_MBPS": 800 if v2 else 700,
     }
     if project == "09_video_lcd_display":
         expected["CAMERA_OV5647_MIPI_DEFAULT_FMT_RAW8_800X1280_50FPS"] = True
+    if v2:
+        expected["ESP_LCD_HX8394_PANEL_V2"] = True
     for key, value in expected.items():
         if config.get(key) != value:
             raise ValueError(f"{project}: expected {key}={value}, got {config.get(key)}")
