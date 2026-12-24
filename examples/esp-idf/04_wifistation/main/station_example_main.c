@@ -12,6 +12,9 @@
 #include "freertos/event_groups.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
+#include "esp_board_device.h"
+#include "gen_board_device_custom.h"
+#include "esp_hosted_transport_config.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
@@ -158,6 +161,32 @@ void wifi_init_sta(void)
     }
 }
 
+// ESP-Hosted installs the SDIO transport in its constructor. Do not reset
+// the coprocessor twice or reconfigure a live bus from app_main.
+static esp_err_t check_hosted_transport(void)
+{
+    dev_custom_wireless_config_t *board;
+    ESP_ERROR_CHECK(esp_board_device_get_config("wireless", (void **)&board));
+    struct esp_hosted_sdio_config *link = NULL;
+    // The host holds RESET at its active level on either side of the pulse.
+#ifdef CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH
+    const int pulse_level = 0;
+#else
+    const int pulse_level = 1;
+#endif
+    if (esp_hosted_sdio_get_config(&link) != ESP_TRANSPORT_OK || !link ||
+        link->slot != board->sdio_slot || link->bus_width != board->bus_width ||
+        link->clock_freq_khz != board->clock_khz || link->pin_reset.pin != board->reset_gpio ||
+        link->pin_clk.pin != board->clk_gpio || link->pin_cmd.pin != board->cmd_gpio ||
+        link->pin_d0.pin != board->d0_gpio || link->pin_d1.pin != board->d1_gpio ||
+        link->pin_d2.pin != board->d2_gpio || link->pin_d3.pin != board->d3_gpio ||
+        board->reset_pulse_level != pulse_level) {
+        ESP_LOGE(TAG, "ESP-Hosted SDIO settings differ from the selected board");
+        return ESP_ERR_INVALID_STATE;
+    }
+    return ESP_OK;
+}
+
 void app_main(void)
 {
     //Initialize NVS
@@ -168,6 +197,7 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(ret);
 
+    ESP_ERROR_CHECK(check_hosted_transport());
     ESP_LOGI(TAG, "ESP_WIFI_MODE_STA");
     wifi_init_sta();
 }

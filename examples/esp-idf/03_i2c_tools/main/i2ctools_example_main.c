@@ -13,13 +13,9 @@
 #include "cmd_system.h"
 #include "cmd_i2ctools.h"
 #include "driver/i2c_master.h"
+#include "esp_board_periph.h"
 
 static const char *TAG = "i2c-tools";
-
-static gpio_num_t i2c_gpio_sda = CONFIG_EXAMPLE_I2C_MASTER_SDA;
-static gpio_num_t i2c_gpio_scl = CONFIG_EXAMPLE_I2C_MASTER_SCL;
-
-static i2c_port_t i2c_port = I2C_NUM_0;
 
 #if CONFIG_EXAMPLE_STORE_HISTORY
 
@@ -64,16 +60,19 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&usbjtag_config, &repl_config, &repl));
 #endif
 
-    i2c_master_bus_config_t i2c_bus_config = {
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .i2c_port = i2c_port,
-        .scl_io_num = i2c_gpio_scl,
-        .sda_io_num = i2c_gpio_sda,
-        .glitch_ignore_cnt = 7,
-        .flags.enable_internal_pullup = false,
-    };
-
-    ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_config, &tool_bus_handle));
+    i2c_master_bus_config_t *defaults;
+    ESP_ERROR_CHECK(esp_board_periph_get_config("i2c_master", (void **)&defaults));
+    i2c_master_bus_config_t bus = *defaults;
+    // The console owns a reconfigurable bus on port 0. i2cconfig replaces it.
+    bus.i2c_port = I2C_NUM_0;
+    bus.glitch_ignore_cnt = 7;
+#if CONFIG_EXAMPLE_I2C_MASTER_SDA >= 0
+    bus.sda_io_num = CONFIG_EXAMPLE_I2C_MASTER_SDA;
+#endif
+#if CONFIG_EXAMPLE_I2C_MASTER_SCL >= 0
+    bus.scl_io_num = CONFIG_EXAMPLE_I2C_MASTER_SCL;
+#endif
+    ESP_ERROR_CHECK(i2c_new_master_bus(&bus, &tool_bus_handle));
 
     register_i2ctools();
 

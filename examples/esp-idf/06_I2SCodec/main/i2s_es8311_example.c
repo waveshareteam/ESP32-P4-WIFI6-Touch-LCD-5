@@ -13,7 +13,13 @@
 #include "driver/gpio.h"
 #include "esp_system.h"
 #include "esp_check.h"
-#include "es8311.h"
+#include "esp_board_manager.h"
+#include "esp_board_periph.h"
+#include "periph_gpio.h"
+#include "periph_i2s.h"
+#include "dev_audio_codec.h"
+#include "esp_codec_dev.h"
+#include "esp_codec_dev_defaults.h"
 #include "example_config.h"
 
 static const char *TAG = "i2s_es8311";
@@ -29,99 +35,87 @@ extern const uint8_t music_pcm_start[] asm("_binary_canon_pcm_start");
 extern const uint8_t music_pcm_end[]   asm("_binary_canon_pcm_end");
 #endif
 
-static void gpio_init(void)
+// This demo uses ES8311 for both playback and analog microphone input.
+// The board's separate ES7210 is used by the USB audio demo instead.
+static esp_err_t configure_channel(const char *name, i2s_chan_handle_t *handle)
 {
-    // 配置GPIO48为输出模式
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << GPIO_OUTPUT_PA), // 选择GPIO48
-        .mode = GPIO_MODE_OUTPUT,                  // 配置为输出模式
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,     // 禁用下拉
-        .pull_up_en = GPIO_PULLUP_DISABLE,         // 禁用上拉
-        .intr_type = GPIO_INTR_DISABLE             // 禁用中断
-    };
-    gpio_config(&io_conf);
-
-    // 设置GPIO48为高电平
-    gpio_set_level(GPIO_OUTPUT_PA, 1);
-}
-
-static esp_err_t es8311_codec_init(void)
-{
-    /* Initialize I2C peripheral */
-#if !defined(CONFIG_EXAMPLE_BSP)
-    const i2c_config_t es_i2c_cfg = {
-        .sda_io_num = I2C_SDA_IO,
-        .scl_io_num = I2C_SCL_IO,
-        .mode = I2C_MODE_MASTER,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = 100000,
-    };
-    ESP_RETURN_ON_ERROR(i2c_param_config(I2C_NUM, &es_i2c_cfg), TAG, "config i2c failed");
-    ESP_RETURN_ON_ERROR(i2c_driver_install(I2C_NUM, I2C_MODE_MASTER,  0, 0, 0), TAG, "install i2c driver failed");
-#else
-    ESP_ERROR_CHECK(bsp_i2c_init());
-#endif
-
-    /* Initialize es8311 codec */
-    es8311_handle_t es_handle = es8311_create(I2C_NUM, ES8311_ADDRRES_0);
-    ESP_RETURN_ON_FALSE(es_handle, ESP_FAIL, TAG, "es8311 create failed");
-    const es8311_clock_config_t es_clk = {
-        .mclk_inverted = false,
-        .sclk_inverted = false,
-        .mclk_from_mclk_pin = true,
-        .mclk_frequency = EXAMPLE_MCLK_FREQ_HZ,
-        .sample_frequency = EXAMPLE_SAMPLE_RATE
-    };
-
-    ESP_ERROR_CHECK(es8311_init(es_handle, &es_clk, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16));
-    ESP_RETURN_ON_ERROR(es8311_sample_frequency_config(es_handle, EXAMPLE_SAMPLE_RATE * EXAMPLE_MCLK_MULTIPLE, EXAMPLE_SAMPLE_RATE), TAG, "set es8311 sample frequency failed");
-    ESP_RETURN_ON_ERROR(es8311_voice_volume_set(es_handle, EXAMPLE_VOICE_VOLUME, NULL), TAG, "set es8311 volume failed");
-    ESP_RETURN_ON_ERROR(es8311_microphone_config(es_handle, false), TAG, "set es8311 microphone failed");
-#if CONFIG_EXAMPLE_MODE_ECHO
-    ESP_RETURN_ON_ERROR(es8311_microphone_gain_set(es_handle, EXAMPLE_MIC_GAIN), TAG, "set es8311 microphone gain failed");
-#endif
-    return ESP_OK;
+    periph_i2s_config_t *defaults;
+    ESP_RETURN_ON_ERROR(esp_board_periph_get_config(name, (void **)&defaults), TAG, "I2S config");
+    periph_i2s_config_t channel = *defaults;
+    channel.port = I2S_NUM_0;
+    channel.i2s_cfg.std.clk_cfg = (i2s_std_clk_config_t)I2S_STD_CLK_DEFAULT_CONFIG(EXAMPLE_SAMPLE_RATE);
+    channel.i2s_cfg.std.clk_cfg.mclk_multiple = EXAMPLE_MCLK_MULTIPLE;
+    channel.i2s_cfg.std.slot_cfg = (i2s_std_slot_config_t)I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
+        I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config(name, &channel, sizeof(channel)), TAG, "I2S override");
+    return esp_board_periph_ref_handle(name, (void **)handle);
 }
 
 static esp_err_t i2s_driver_init(void)
 {
-#if !defined(CONFIG_EXAMPLE_BSP)
-    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM, I2S_ROLE_MASTER);
-    chan_cfg.auto_clear = true; // Auto clear the legacy data in the DMA buffer
-    ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, &tx_handle, &rx_handle));
-    i2s_std_config_t std_cfg = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(EXAMPLE_SAMPLE_RATE),
-        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
-        .gpio_cfg = {
-            .mclk = I2S_MCK_IO,
-            .bclk = I2S_BCK_IO,
-            .ws = I2S_WS_IO,
-            .dout = I2S_DO_IO,
-            .din = I2S_DI_IO,
-            .invert_flags = {
-                .mclk_inv = false,
-                .bclk_inv = false,
-                .ws_inv = false,
-            },
-        },
-    };
-    std_cfg.clk_cfg.mclk_multiple = EXAMPLE_MCLK_MULTIPLE;
+    // Raise PA before enabling the duplex clock, as in the original demo.
+    periph_gpio_config_t *defaults;
+    ESP_RETURN_ON_ERROR(esp_board_periph_get_config("gpio_pa_control", (void **)&defaults), TAG, "PA config");
+    periph_gpio_config_t pa = *defaults;
+    pa.default_level = 1;
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config("gpio_pa_control", &pa, sizeof(pa)), TAG, "PA override");
+    ESP_RETURN_ON_ERROR(esp_board_periph_init("gpio_pa_control"), TAG, "PA init");
+    ESP_RETURN_ON_ERROR(configure_channel("i2s_audio_out", &tx_handle), TAG, "I2S TX");
+    return configure_channel("i2s_audio_in", &rx_handle);
+}
 
-    ESP_ERROR_CHECK(i2s_channel_init_std_mode(tx_handle, &std_cfg));
-    ESP_ERROR_CHECK(i2s_channel_init_std_mode(rx_handle, &std_cfg));
-    ESP_ERROR_CHECK(i2s_channel_enable(tx_handle));
-    ESP_ERROR_CHECK(i2s_channel_enable(rx_handle));
-#else
-    ESP_LOGI(TAG, "Using BSP for HW configuration");
-    i2s_std_config_t std_cfg = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(EXAMPLE_SAMPLE_RATE),
-        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
-        .gpio_cfg = BSP_I2S_GPIO_CFG,
+static esp_err_t es8311_codec_init(void)
+{
+    dev_audio_codec_config_t *dac;
+    ESP_RETURN_ON_ERROR(esp_board_device_get_config("audio_dac", (void **)&dac), TAG, "ES8311 config");
+    i2c_master_bus_config_t *defaults;
+    const char *bus_name = dac->i2c_cfg.name;
+    ESP_RETURN_ON_ERROR(esp_board_periph_get_config(bus_name, (void **)&defaults), TAG, "I2C config");
+    i2c_master_bus_config_t bus = *defaults;
+    bus.i2c_port = I2C_NUM_0;
+    bus.flags.enable_internal_pullup = true;
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config(bus_name, &bus, sizeof(bus)), TAG, "I2C override");
+
+    audio_codec_i2c_cfg_t i2c = {
+        .addr = dac->i2c_cfg.address,
+        .clock_speed_hz = dac->i2c_cfg.frequency,
     };
-    std_cfg.clk_cfg.mclk_multiple = EXAMPLE_MCLK_MULTIPLE;
-    ESP_ERROR_CHECK(bsp_audio_init(&std_cfg, &tx_handle, &rx_handle));
-    ESP_ERROR_CHECK(bsp_audio_poweramp_enable(true));
+    ESP_RETURN_ON_ERROR(esp_board_periph_ref_handle(bus_name, &i2c.bus_handle), TAG, "I2C init");
+    audio_codec_i2s_cfg_t i2s = {
+        .port = I2S_NUM_0,
+        .tx_handle = tx_handle,
+        .rx_handle = rx_handle,
+    };
+    // The generated DAC device has no capture channel. Bind its codec to
+    // both managed channels and leave PA ownership with gpio_pa_control.
+    es8311_codec_cfg_t codec = {
+        .ctrl_if = audio_codec_new_i2c_ctrl(&i2c),
+        .sys_cfg = dac->codec_sys_cfg,
+        .adc_cfg = dac->codec_adc_cfg,
+        .dac_cfg = dac->codec_dac_cfg,
+        .pa_cfg = {.pa_pin = -1},
+    };
+    ESP_RETURN_ON_FALSE(codec.ctrl_if, ESP_FAIL, TAG, "I2C control failed");
+    esp_codec_dev_cfg_t cfg = {
+        .dev_type = ESP_CODEC_DEV_TYPE_IN_OUT,
+        .data_if = audio_codec_new_i2s_data(&i2s),
+        .codec_if = es8311_codec_new(&codec),
+    };
+    ESP_RETURN_ON_FALSE(cfg.data_if && cfg.codec_if, ESP_FAIL, TAG, "ES8311 interfaces failed");
+    esp_codec_dev_handle_t dev = esp_codec_dev_new(&cfg);
+    ESP_RETURN_ON_FALSE(dev, ESP_FAIL, TAG, "ES8311 device failed");
+    esp_codec_dev_sample_info_t format = {
+        .sample_rate = EXAMPLE_SAMPLE_RATE,
+        .bits_per_sample = 16,
+        .channel = 2,
+        .mclk_multiple = EXAMPLE_MCLK_MULTIPLE,
+    };
+    ESP_RETURN_ON_ERROR(esp_codec_dev_open(dev, &format), TAG, "ES8311 open");
+    // Keep the original linear register scale instead of a new volume curve.
+    int volume = EXAMPLE_VOICE_VOLUME ? EXAMPLE_VOICE_VOLUME * 256 / 100 - 1 : 0;
+    ESP_RETURN_ON_ERROR(esp_codec_dev_write_reg(dev, 0x32, volume), TAG, "DAC volume");
+#if CONFIG_EXAMPLE_MODE_ECHO
+    ESP_RETURN_ON_ERROR(esp_codec_dev_set_in_gain(dev, EXAMPLE_MIC_GAIN * 6.0f), TAG, "MIC gain");
 #endif
     return ESP_OK;
 }
@@ -200,7 +194,6 @@ static void i2s_echo(void *args)
 
 void app_main(void)
 {
-    gpio_init();
     printf("i2s es8311 codec example start\n-----------------------------\n");
     /* Initialize i2s peripheral */
     if (i2s_driver_init() != ESP_OK) {

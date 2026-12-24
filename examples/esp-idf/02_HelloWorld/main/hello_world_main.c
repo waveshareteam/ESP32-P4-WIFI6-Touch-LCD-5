@@ -12,10 +12,15 @@
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_system.h"
+#include "esp_board_manager.h"
 
 void app_main(void)
 {
     printf("Hello world!\n");
+
+    esp_board_info_t board;
+    ESP_ERROR_CHECK(esp_board_manager_get_board_info(&board));
+    printf("Board: %s\n", board.name);
 
     /* Print chip information */
     esp_chip_info_t chip_info;

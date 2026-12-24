@@ -28,11 +28,11 @@ EXPLICIT_ANCHOR_RE = re.compile(
 EMOJI_RE = re.compile(
     "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2300-\u23FF]"
 )
-QUICK_LINK_ICONS = ("🌐", "📚", "📦", "🚀", "🧩", "🔧")
-CONFIG_PATH = Path("config/markdown-audit.json")
+QUICK_LINK_ICONS = ("🛒", "📖", "📦", "🚀", "🧩", "🔧")
+CONFIG_PATH = Path(".github/markdown-audit.json")
 QUICK_LINKS = {
-    "product": "🌐",
-    "documentation": "📚",
+    "product": "🛒",
+    "documentation": "📖",
     "firmware": "📦",
     "quick_start": "🚀",
     "esp_idf": "🧩",
@@ -136,7 +136,9 @@ def first_party_markdown(repo: Path) -> list[Path]:
     # Example documentation is included only when the product repository owns
     # an explicit adjacent English/Simplified-Chinese pair. Unpaired upstream
     # example READMEs retain their original ownership and naming.
-    for chinese in repo.glob("examples/esp-idf/*/README_ZH.md"):
+    for chinese in repo.glob("examples/**/README_ZH.md"):
+        if "libraries" in chinese.parts or "components" in chinese.parts:
+            continue
         selected.add(chinese)
         english = chinese.with_name("README.md")
         if english.is_file():
@@ -376,7 +378,7 @@ def load_homepage_pairs(repo: Path) -> list[HomepagePair]:
             raise ValueError(f"invalid homepage policy config: homepage_pairs[{index}] omits required quick links")
         if not REQUIRED_SINGLE_PRODUCT_BADGES <= set(badges) or not h2_icons:
             raise ValueError(f"invalid homepage policy config: homepage_pairs[{index}] omits required badge or H2 policy")
-        if any(key not in QUICK_LINKS for key in quick_links) or any(key not in {"build", "license"} for key in badges):
+        if any(key not in QUICK_LINKS for key in quick_links) or any(key not in {"build", "release", "license"} for key in badges):
             raise ValueError(f"invalid homepage policy config: homepage_pairs[{index}] has an unsupported key")
         pairs.append(HomepagePair(english, chinese, profile, components, quick_links, badges, h2_icons))
     if not pairs:
@@ -422,7 +424,7 @@ def check_homepage(repo: Path, pairs: list[HomepagePair]) -> list[Finding]:
                 "badges": ("<img" in header, "badges"),
                 "language_switch": (language_target in header, "reciprocal language switch"),
                 "quick_links": (bool(quick_icons(header)), "quick links"),
-                "hero_image": (any(line.lstrip().startswith("<img") for line in header.splitlines()), "hero image"),
+                "hero_image": (bool(re.search(r'<img src="docs/images/', header)), "hero image"),
                 "separator": ("\n---\n" in text, "header/body separator"),
                 "h2": (bool(h2_icons(text)), "primary sections"),
             }

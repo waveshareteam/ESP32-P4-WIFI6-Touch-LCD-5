@@ -9,8 +9,8 @@ if(CONFIG_UAC_AUDIO_ENABLE)
     list (APPEND srcs "app_uac.c")
 endif()
 
-idf_component_register(SRCS ${srcs}
-                       INCLUDE_DIRS "include" "tusb")
+idf_component_register(SRCS "../../common/lcd5_display.c" ${srcs}
+                       INCLUDE_DIRS "include" "tusb" "../../common")
 
 # Determine whether tinyusb is fetched from component registry or from local path
 idf_build_get_property(build_components BUILD_COMPONENTS)
@@ -26,11 +26,3 @@ target_sources(${tusb_lib} PUBLIC "${PROJECT_DIR}/main/tusb/usb_descriptors.c")
 
 cmake_policy(SET CMP0079 NEW)
 target_link_libraries(${tusb_lib} PRIVATE ${COMPONENT_LIB})
-
-idf_build_get_property(build_components BUILD_COMPONENTS)
-if("lvgl__lvgl" IN_LIST build_components)
-    idf_component_get_property(LVGL_LIB lvgl__lvgl COMPONENT_LIB)
-    if(TARGET ${LVGL_LIB})
-        target_compile_options(${LVGL_LIB} PRIVATE -Wno-error=attributes -Wno-error=cpp)
-    endif()
-endif()

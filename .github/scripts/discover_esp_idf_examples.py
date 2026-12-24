@@ -14,13 +14,19 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 
-DEFAULT_IDF_VERSIONS = ("v5.5.5", "v6.0.2")
+PRODUCT_CONFIG = Path(__file__).resolve().parents[1] / "product.json"
+PRODUCT = json.loads(PRODUCT_CONFIG.read_text(encoding="utf-8"))
+DEFAULT_IDF_VERSIONS = tuple(PRODUCT["esp_idf"]["versions"])
+BOARD = PRODUCT["board_manager"]["board"]
+if not re.fullmatch(r"[a-z0-9_]+", BOARD):
+    raise ValueError("Invalid Board Manager selector")
 EXAMPLE_ROOT = "examples/esp-idf"
 FIRMWARE_ROOTS = ("firmware", "Firmware", "FirmWare")
 
 # These inputs can change how every first-party example is built.
 GLOBAL_BUILD_PATTERNS = (
-    ".github/workflows/esp-idf-examples.yml",
+    ".github/product.json",
+    ".github/workflows/lcd5-profiles.yml",
     ".github/scripts/discover_esp_idf_examples.py",
     ".github/scripts/test_discover_esp_idf_examples.py",
     "config/**",
@@ -39,7 +45,7 @@ LIGHTWEIGHT_POLICY_PATTERNS = (
     ".github/scripts/test_component_contracts.py",
     ".github/scripts/evaluate_ci_result.py",
     ".github/scripts/test_evaluate_ci_result.py",
-    "config/markdown-audit.json",
+    ".github/markdown-audit.json",
     ".gitignore",
 )
 
@@ -324,6 +330,7 @@ def build_matrix(selected: list[str]) -> dict[str, list[dict[str, str]]]:
         "include": [
             {
                 "example": example,
+                "board": BOARD,
                 "project_slug": re.sub(r"[^a-z0-9]+", "-", Path(example).name.lower()).strip("-"),
                 "idf_version": idf_version,
                 "profile": profile,

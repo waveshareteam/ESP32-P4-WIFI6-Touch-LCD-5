@@ -1,10 +1,8 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  lvgl/lvgl:
-    version: "9.5.0"
-    public: true
+  waveshare/waveshare_boards: "0.4.1"
+  # usb_device_uac requires usb before Board Manager resolves camera dependencies.
+  espressif/usb: "^1.4.1"
   espressif/usb_device_uac:
     version: "1.2.0"
   espressif/tinyusb: "*"
-  waveshare/esp32_p4_wifi6_touch_lcd_5: "^1.0.4"
-  waveshare/esp_lcd_hx8394: "^2.1.0"

@@ -18,31 +18,26 @@ any migration decision. Their location alone does not make them removable.
 The two `bsp_extra` copies are candidates for a future deduplication, but only
 after their call sites and USB/audio behavior are proven equivalent.
 
-## Managed component versions
+## Board Manager
 
-The six display-capable examples no longer carry local
-`esp32_p4_wifi6_touch_lcd_5` BSP or `esp_lcd_hx8394` driver directories. Their
-main manifests resolve both components from the ESP Component Registry
-(waveshare namespace):
+All 12 ESP-IDF projects pin [waveshare/waveshare_boards 0.4.1](https://components.espressif.com/components/waveshare/waveshare_boards/versions/0.4.1).
+The [LCD-5 definition](https://github.com/waveshareteam/waveshare_boards/tree/v0.4.1/boards/esp32_p4_wifi6_touch_lcd_5) covers both kits.
+The -C kit includes the OV5647. Only 09 starts the camera, sharing the display PHY supply and the touch bus.
 
-- BSP [`esp32_p4_wifi6_touch_lcd_5`](https://components.espressif.com/components/waveshare/esp32_p4_wifi6_touch_lcd_5) `^1.0.4`.
-- HX8394 driver [`esp_lcd_hx8394`](https://components.espressif.com/components/waveshare/esp_lcd_hx8394) `^2.1.0`.
+The HX8394 V1 panel uses RGB565, 720 × 1280 at 58 MHz and two DSI lanes at 700 Mbit/s each.
+For a confirmed V2 panel, enable `LCD5_PANEL_V2` in menuconfig to select the original 65 MHz timing and 800 Mbit/s per lane. Panel version is independent of the chip revision and camera kit.
+The PHY clock source remains zero for revision-aware selection. The board disables the standalone HX8394 I²C sequence.
+The application enables the backlight after panel initialization. The GT911 driver probes 0x5D then 0x14, with no reset or interrupt GPIO.
 
-The `bsp_extra` wrappers in examples 08 and 12 use the same BSP range `^1.0.4`;
-they do not override the direct example dependency.
-
-Version 1.0.4 is the minimum because 1.0.3 explicitly selected the legacy
-`PLL_F20M` PHY reference. Version 1.0.4 leaves the source at zero so ESP-IDF
-selects the correct source for the active `rev1_3` or `rev3_x` silicon profile.
-Do not lower this floor unless the replacement preserves that revision-aware
-behavior.
-
-## HX8394 initialization boundary
-
-The HX8394 driver's standalone default sends its I2C command sequence. The
-LCD5 BSP selects the skip behavior for this board integration. This source-level
-contract does not prove panel behavior: HIL validation on the target board is
-required before changing or promoting either version.
+| Examples | Application settings |
+| --- | --- |
+| 01–02 | Read the generated board identity without initializing unused devices. |
+| 03–04 | The I²C console keeps its reconfigurable port 0. The station checks the ESP-Hosted SDIO link against the board before connecting. |
+| 05 | SDMMC slot 1, 20 MHz, internal pull-ups, 16 KiB allocation units. The diagnostic settings can override board pins. |
+| 06 | ES8311 duplex on I²S0, 16 kHz stereo, 16 bits, 384× MCLK and I²C0 with pull-ups. |
+| 07, 12 | Direct panel access with three buffers. USB also uses GT911 HID and the ES8311/ES7210 audio pair. |
+| 08, 09, 11 | LVGL 9.5.0, triple buffering and GT911 input. |
+| 10 | Two buffers, SDMMC slot 0, high speed and 64 KiB allocation units. A speaker initialization failure leaves video available. |
 
 ## ESP32-P4 revision defaults
 
@@ -56,8 +51,7 @@ read-only silicon probe.
 ## Brookesia dependency contract
 
 The checked-in Brookesia core identifies itself as release/v0.6 integration.
-Its esp-boost dependency uses 0.3.* on ESP-IDF 5 and exact version 0.6.0 on
-ESP-IDF 6. LVGL remains fixed at 9.5.0 because the repository's ESP-IDF 6
+It uses esp-boost 0.6.0 on ESP-IDF v6.1.1. LVGL remains fixed at 9.5.0 because the repository's ESP-IDF 6
 compatibility changes target that version.
 
 The legacy AI framework is intentionally hidden and disabled because its

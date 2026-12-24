@@ -2,6 +2,12 @@
 
 # CI discovery and routing
 
+The [shared build](../.github/workflows/build.yml) uses [product.json](../.github/product.json) for the default silicon configuration and combined packages.
+Two LCD5 workflows supplement it. The silicon profile workflow checks components, documentation and factory image changes and generates revision-specific ESP-IDF test bundles.
+The Arduino segment workflow packages and verifies the individual offsets from `flash_args`. Both sets of test artifacts are separate from the combined packages.
+
+When reporting a problem or proposing a change, include the chip revision, example, host and coprocessor versions, peripherals and test results. Redact credentials and device identifiers from logs and note any factory image changes.
+
 The ESP-IDF workflow validates the 12 first-party projects directly below
 [examples/esp-idf](../examples/esp-idf/). Embedded component test applications
 and the checked-in factory firmware are inventoried separately and are not
@@ -15,8 +21,7 @@ product examples, and cannot be selected through manual workflow dispatch.
 
 | Framework line | Exact CI release | First-party projects | Build jobs |
 | --- | --- | ---: | ---: |
-| ESP-IDF 5.5 | v5.5.5 | 12 | 24 (12 × 2 profiles) |
-| ESP-IDF 6.0 | v6.0.2 | 12 | 24 (12 × 2 profiles) |
+| ESP-IDF | v6.1.1 | 12 | 24 (12 × 2 profiles) |
 
 The exact tags are reviewed when the workflow is updated. A successful build
 proves compile compatibility for the checked-out commit; it does not prove
@@ -70,12 +75,11 @@ The routing and Markdown/component-policy helpers have synthetic tests covering
 documentation, direct source, shared inputs, firmware, rename/deletion,
 unfamiliar paths, and incomplete diff data.
 
-## Managed component versions
+## Board selection
 
-Display examples 07–12 resolve the LCD5 BSP `^1.0.4` and the HX8394 driver
-`^2.1.0` from the ESP Component Registry (waveshare namespace). Their default
-source configuration selects rev3.x. Independent product-firmware revision jobs
-remain outside this example CI change.
+Both workflows select `esp32_p4_wifi6_touch_lcd_5` from [product.json](../.github/product.json) before building each ESP-IDF project.
+The generated board defaults follow `sdkconfig.defaults`. The silicon overlay comes last for revision and PSRAM speed.
+Examples 01 and 10 also apply `sdkconfig.defaults.memory` to keep DIO flash mode.
 
 ## ESP32-P4 silicon revision profiles
 
@@ -89,8 +93,8 @@ revision with the flasher's read-only probe or other authoritative chip evidence
 | `rev3_x` | `[3.0, 4.0)` | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=n` and `CONFIG_ESP32P4_REV_MIN_300=y` | `CONFIG_SPIRAM_SPEED_250M=y` and 250 MHz | Default for all 12 first-party examples and the explicit current-silicon CI profile |
 | `rev1_3` | `[1.0, 2.0)` (rev1.x, including rev1.3) | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_100=y` | `CONFIG_SPIRAM_SPEED_200M=y` and 200 MHz | Compatibility profile; use only for confirmed rev1.x silicon |
 
-Despite the historical `SELECTS_REV_LESS_V3` symbol name, both supported IDF
-lines generate `CONFIG_ESP32P4_REV_MAX_FULL=199` for this profile. Therefore a
+Despite the historical `SELECTS_REV_LESS_V3` symbol name, ESP-IDF v6.1.1
+generates `CONFIG_ESP32P4_REV_MAX_FULL=199` for this profile. Therefore a
 2.x revision is not covered by `rev1_3`.
 
 The example bundles are built and published for both explicit profiles: `rev1_3`
@@ -103,9 +107,11 @@ isolate both the build directory and generated `sdkconfig`:
 
 ```bash
 profile=rev3_x  # or rev1_3
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" \
   -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" \
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" \
   build
 idf.py -B "build/$profile" -p PORT flash monitor
 ```
@@ -117,8 +123,8 @@ avoids that ambiguity by assigning each profile its own generated configuration.
 ## CI firmware bundles and manual hardware verification
 
 Each required ESP-IDF build creates one artifact per profile named
-`firmware-esp-idf-<project-slug>-<version>-<profile>`. The 12 direct projects, two
-ESP-IDF releases, and two profiles therefore create 48 independently traceable
+`firmware-esp-idf-<project-slug>-<version>-<profile>`. The 12 direct projects, one
+ESP-IDF release, and two profiles therefore create 24 independently traceable
 bundles. The
 bundle is generated from that build's `flasher_args.json`; it preserves the
 actual offsets rather than assuming fixed ESP32-P4 offsets, and includes
@@ -126,7 +132,7 @@ actual offsets rather than assuming fixed ESP32-P4 offsets, and includes
 The package preserves the build's validated flash mode, size, frequency, reset,
 and stub settings as structured manifest data; unknown or unsafe esptool
 arguments are rejected. The bundle does not contain a direct flashing helper or
-command: use only the root `Flash-CI-Firmware.cmd` entry point, which delegates
+command: use only the `.github/Flash-CI-Firmware.cmd` entry point, which delegates
 to the checked-in PowerShell orchestrator and requires an explicit `COMx` port.
 Packaging requires the actual generated build configuration (`build/config/sdkconfig.json`,
 or generated `build/sdkconfig` fallback) to contain
@@ -140,15 +146,15 @@ in with `gh auth login`. From a clean, non-detached branch with exactly one
 open non-draft PR, use the stable Windows entry point:
 
 ```text
-Flash-CI-Firmware.cmd -SelfTest
-Flash-CI-Firmware.cmd -ListOnly
-Flash-CI-Firmware.cmd -Port COMx [-Baud N]
+.github\Flash-CI-Firmware.cmd -SelfTest
+.github\Flash-CI-Firmware.cmd -ListOnly
+.github\Flash-CI-Firmware.cmd -Port COMx [-Baud N]
 ```
 
 `-SelfTest` and `-ListOnly` are offline checks: they do not access GitHub,
 serial devices, or artifacts. Normal mode requires the explicit placeholder
 `COMx`; it never guesses a serial device. It accepts only a successful workflow
-run for the final PR HEAD SHA that reports exactly the complete set of 48 unique,
+run for the final PR HEAD SHA that reports exactly the complete set of 24 unique,
 unexpired expected firmware artifacts; partial dispatch runs are rejected. It
 then downloads only the selected exact artifact, verifies the manifest identity,
 checks every relative binary path, size, SHA-256, offset, overlap, and 32 MiB
@@ -167,6 +173,6 @@ saved state, or legacy state schema. State writes use a same-directory temporary
 file followed by an atomic replace or move.
 
 These CI bundles are test outputs, not the checked-in factory firmware. The CI
-build and integrity gates do not perform physical testing. A board runs the 24
-checks matching its detected profile; validating both profiles requires 48
+build and integrity gates do not perform physical testing. A board runs the 12
+checks matching its detected profile; validating both profiles requires 24
 explicit hardware checks across suitable boards.

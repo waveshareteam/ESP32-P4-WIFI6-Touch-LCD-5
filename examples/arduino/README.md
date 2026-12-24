@@ -1,71 +1,22 @@
 [简体中文](README_ZH.md) · [Repository home](../../README.md)
 
-# Arduino Examples
+# Arduino setup
 
-Arduino sketches and bundled libraries for the Waveshare ESP32-P4-WIFI6-Touch-LCD-5
-(720 × 1280 MIPI-DSI IPS display, GT911 capacitive touch, OV5647 MIPI-CSI camera).
+Install Arduino-ESP32 3.3.11 and set the Arduino IDE sketchbook location to this `examples/arduino/` folder. Restart the IDE so it can find [board_config](libraries/board_config/), Arduino_GFX, LVGL 9 and `lv_conf.h` together.
 
-## Board settings (Arduino IDE)
+Select **ESP32P4 Dev Module** and set the following options for the chip you have. Confirm the silicon revision before choosing a variant.
 
-- Arduino-ESP32 core `3.3.11` (or newer 3.x).
-- Board: `ESP32P4 Dev Module` (`esp32:esp32:esp32p4`).
-- Menu options:
-  - `Chip Variant`: `v3.00 or newer` (rev3.x boards; default)
-  - `PSRAM`: `Enabled`
-  - `Flash Size`: `32 MB`
-  - `Flash Mode`: `QIO`
-  - `Flash Frequency`: `80 MHz`
-  - `Partition Scheme`: `13M APP / 7M data (32 MB)`
-  - `Upload Mode`: `Default (USB-UART bridge)`
-- Enable PSRAM in the board settings; the display sketches require it.
-- For confirmed rev1.x ESP32-P4 silicon (including rev1.3), select
-  `Chip Variant: Before v3.00`; that legacy profile uses 200 MHz PSRAM. This is
-  a silicon setting, not a PCB revision. Do not mix the two profiles.
-
-## Examples
-
-| Sketch | Description |
+| Tools menu | Setting |
 | --- | --- |
-| `01_HelloWorld` | Minimal Arduino_GFX DSI display bring-up |
-| `02_AsciiTable` | Arduino_GFX capability/benchmark table |
-| `03_Drawing_board` | GT911 five-point capacitive touch drawing |
-| `04_LVGLV9_Arduino` | LVGL 9 widgets UI with touch input |
-| `05_GFX_ESPWiFiAnalyzer` | Graphical Wi-Fi scan (on-board ESP32-C6 coprocessor) |
-| `06_Camera_Preview` | OV5647 MIPI-CSI camera preview on the display |
-| `07_Camera_ISP_Tuning` | Live preview with interactive ISP/3A tuning over serial |
-| `08_SD_Card` | microSD read/write over the SDIO 3.0 slot |
-| `09_Audio_Playback` | ES8311 codec plays the opening of "Für Elise" as different-frequency tones |
-| `10_Mic_Record` | ES7210 quad-microphone capture; prints peak/RMS/decimated samples over serial |
+| Chip Variant | `v3.00 or newer` for rev3.x (build default), `Before v3.00` for confirmed rev1.x |
+| PSRAM | Enabled |
+| Flash Size | 32MB (256Mb) |
+| Partition Scheme | 32M Flash (13MB APP/6.75MB SPIFFS) |
 
-## Audio notes
+The [build configuration](../../.github/product.json) uses QIO, 80 MHz and the USB-to-UART bridge. Open an [example](examples/) and upload it with the matching variant.
 
-`09_Audio_Playback` drives the ES8311 codec (I2C 0x18) over TX-only I2S
-(MCLK 13, BCLK 12, LRCK 10, DOUT 9) and enables the 2 W speaker via GPIO 53.
-`10_Mic_Record` captures the on-board ES7210 microphones (I2C 0x40) over RX-only
-I2S (DIN 11) at 16 kHz/16-bit and prints the recorded frames to the serial monitor.
+## Peripherals
 
-## Camera notes
-
-The `06_Camera_Preview` and `07_Camera_ISP_Tuning` sketches use the `ESP_Video` library
-bundled with the Arduino-ESP32 core (MIPI-CSI device). An OV5647 module must be
-connected to the board MIPI-CSI connector. The default sensor mode streams RAW8
-frames which the ISP pipeline converts to RGB565 for the display. `07_Camera_ISP_Tuning`
-adds interactive controls over the serial monitor: `g` gain, `e` exposure (µs),
-`a` AE target level, `v/h` flip, `t` test pattern, `s` status.
-
-## Touch notes
-
-The bundled GT911 driver probes both legal I2C addresses, `0x5D` and `0x14`,
-because the current Arduino configuration does not actively drive touch RST/INT.
-If neither address responds, touch examples report the condition and continue
-without touch instead of aborting. Coordinate behavior still requires board testing.
-
-## Bundled libraries
-
-- `displays/` — board display/touch/I2C configuration and drivers (HX8394 DSI init,
-  GT911 touch, non-blocking serial log)
-- `GFX_Library_for_Arduino` — Arduino_GFX with ESP32-P4 MIPI-DSI panel support
-- `lvgl` + `lv_conf.h` — LVGL 9 for the `04_LVGLV9_Arduino` sketch
-
-See the [main README](../../README.md) and the [official product documentation]
-(https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-5) for hardware details.
+- The GT911 driver tries both `0x5D` and `0x14` without driving the touch reset or interrupt lines.
+- The camera sketches need the OV5647 on the MIPI-CSI connector. The tuning sketch accepts `g`, `e`, `a`, `v`, `h`, `t` and `s` over serial.
+- Playback uses the ES8311 and microphone capture uses the ES7210. See the [audio examples](examples/09_Audio_Playback/) and [microphone measurements](examples/10_Mic_Record/).

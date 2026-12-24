@@ -10,8 +10,7 @@ component line and the C6 slave firmware must remain interoperable.
 
 | ESP-IDF line | esp_wifi_remote | esp_hosted |
 | --- | --- | --- |
-| Earlier than 6.0, including v5.5.5 | 0.14.* | 1.4.* |
-| 6.0 and later, including v6.0.2 | >=1.6,<2.0 | >=2.12,<3.0 |
+| v6.1.1 | >=1.6,<2.0 | >=2.12,<3.0 |
 
 These ranges are declared in the example manifest and compile-validated by the
 required Actions matrix. Compile success does not prove communication with
@@ -27,7 +26,7 @@ the example workflow.
 When changing either host dependency range:
 
 1. identify the exact C6 slave firmware paired with the board;
-2. run both required ESP-IDF host builds;
+2. build the ESP-IDF host for both silicon profiles;
 3. validate association, IP traffic, reconnect, and restart behavior on hardware;
 4. update this table only with matching host/slave evidence.
 

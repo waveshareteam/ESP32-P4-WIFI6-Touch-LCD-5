@@ -120,3 +120,5 @@ menu "Example Configuration"
                 depends on IDF_TARGET_ESP32P4
     endchoice
 endmenu
+
+rsource "../../common/Kconfig.lcd5"

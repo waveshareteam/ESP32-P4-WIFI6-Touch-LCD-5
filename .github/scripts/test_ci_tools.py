@@ -23,11 +23,11 @@ def load_module(name: str, path: Path):
     return module
 
 
-packager = load_module("p4_firmware_packager", REPO_ROOT / "releases/package_firmware.py")
+packager = load_module("p4_firmware_packager", REPO_ROOT / ".github/scripts/package_firmware.py")
 
 
 class PackageTests(unittest.TestCase):
-    def package(self, root: Path, files: dict[str, str], version: str = "v5.5.5", write_args: object | None = None, extra_args: object | None = None, sdkconfig: object | None = None, profile: str = "rev1_3") -> Path:
+    def package(self, root: Path, files: dict[str, str], version: str = "v6.1.1", write_args: object | None = None, extra_args: object | None = None, sdkconfig: object | None = None, profile: str = "rev1_3") -> Path:
         project = Path("examples/esp-idf/01_Demo")
         build = project / "build"
         for relative, content in files.items():
@@ -100,14 +100,14 @@ class PackageTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"PACKAGE_GIT_SHA": "a" * 40}, clear=False):
                 old_cwd = Path.cwd(); os.chdir(root)
                 try:
-                    self.assertTrue(packager.package_esp_idf(project, build, "v5.5.5", Path("out"), "rev1_3").is_file())
+                    self.assertTrue(packager.package_esp_idf(project, build, "v6.1.1", Path("out"), "rev1_3").is_file())
                 finally:
                     os.chdir(old_cwd)
 
     def test_hyphenated_idf6_write_args_are_preserved_without_flash_helpers(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            bundle = self.package(root, {"bootloader/bootloader.bin": "boot", "demo.bin": "application"}, "v6.0.2", {"--flash-mode": "qio", "--flash-size": "16MB", "--flash-freq": "40m"}, {"chip": "esp32p4", "before": "default-reset", "after": "hard-reset", "stub": False})
+            bundle = self.package(root, {"bootloader/bootloader.bin": "boot", "demo.bin": "application"}, "v6.1.1", {"--flash-mode": "qio", "--flash-size": "16MB", "--flash-freq": "40m"}, {"chip": "esp32p4", "before": "default-reset", "after": "hard-reset", "stub": False})
             with zipfile.ZipFile(root / bundle) as archive:
                 manifest = json.loads(archive.read("manifest.json"))
             self.assertEqual([entry["option"] for entry in manifest["flash"]["write_flash_args"]], ["--flash-mode", "--flash-size", "--flash-freq"])
@@ -159,7 +159,7 @@ class PackageTests(unittest.TestCase):
                     old_cwd = Path.cwd(); os.chdir(root)
                     try:
                         with self.assertRaises((ValueError, FileNotFoundError)):
-                            packager.package_esp_idf(project, build, "v5.5.5", Path("out"), "rev1_3")
+                            packager.package_esp_idf(project, build, "v6.1.1", Path("out"), "rev1_3")
                     finally:
                         os.chdir(old_cwd)
 
@@ -173,7 +173,7 @@ class PackageTests(unittest.TestCase):
 
 class ContractTests(unittest.TestCase):
     def test_release_review_gate_invokes_the_executable_helper_without_bypass(self) -> None:
-        workflow = (REPO_ROOT / ".github/workflows/esp-idf-examples.yml").read_text(encoding="utf-8")
+        workflow = (REPO_ROOT / ".github/workflows/lcd5-profiles.yml").read_text(encoding="utf-8")
         self.assertIn("python .github/scripts/test_evaluate_ci_result.py", workflow)
         self.assertIn("python .github/scripts/evaluate_ci_result.py", workflow)
         self.assertIn('--validate-result "$VALIDATE_RESULT"', workflow)
@@ -209,22 +209,22 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn("requested_reviewers", workflow)
         self.assertNotIn("github.token", workflow)
 
-    def test_48_artifacts_match_direct_project_inventory(self) -> None:
-        flasher = (REPO_ROOT / "scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
+    def test_24_artifacts_match_direct_project_inventory(self) -> None:
+        flasher = (REPO_ROOT / ".github/scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
         direct = sorted(path.name for path in (REPO_ROOT / "examples/esp-idf").iterdir() if (path / "CMakeLists.txt").is_file() and (path / "main").is_dir())
         self.assertEqual(len(direct), 12)
-        self.assertIn('$Items.Count -ne 48', flasher)
+        self.assertIn('$Items.Count -ne 24', flasher)
         for project in direct:
             self.assertIn(f"'examples/esp-idf/{project}'", flasher)
-        self.assertIn("@('v5.5.5', 'v6.0.2')", flasher)
-        workflow = (REPO_ROOT / ".github/workflows/esp-idf-examples.yml").read_text(encoding="utf-8")
+        self.assertIn("$ProductConfig.esp_idf.versions", flasher)
+        workflow = (REPO_ROOT / ".github/workflows/lcd5-profiles.yml").read_text(encoding="utf-8")
         self.assertIn("shell: pwsh", workflow)
-        self.assertIn("& ./scripts/Flash-CI-Firmware.ps1 -SelfTest", workflow)
+        self.assertIn("& ./.github/scripts/Flash-CI-Firmware.ps1 -SelfTest", workflow)
         self.assertIn('actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a', workflow)
         self.assertIn('Artifact = "firmware-esp-idf-$slug-$version-$profile"', flasher)
         self.assertIn("@('rev1_3', 'rev3_x')", flasher)
         self.assertIn("foreach ($selectedProfile in @('rev1_3', 'rev3_x'))", flasher)
-        self.assertIn("$profileItemCount = 24", flasher)
+        self.assertIn("$profileItemCount = 12", flasher)
         self.assertIn("rev1_3 = [pscustomobject]@{ Minimum = '1.0'; MaximumExclusive = '2.0' }", flasher)
         self.assertIn("rev3_x = [pscustomobject]@{ Minimum = '3.0'; MaximumExclusive = '4.0' }", flasher)
         self.assertNotIn("rev1_3 = [pscustomobject]@{ Minimum = '1.0'; MaximumExclusive = '3.0' }", flasher)
@@ -234,7 +234,7 @@ class ContractTests(unittest.TestCase):
         self.assertIn('name: firmware-esp-idf-${{ matrix.project_slug }}-${{ matrix.idf_version }}-${{ matrix.profile }}', workflow)
 
     def test_flasher_static_safety_contract(self) -> None:
-        flasher = (REPO_ROOT / "scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
+        flasher = (REPO_ROOT / ".github/scripts/Flash-CI-Firmware.ps1").read_text(encoding="utf-8")
         self.assertIn('Port is required in normal mode', flasher)
         self.assertNotIn('Get-CimInstance', flasher)
         self.assertIn('status --porcelain=v1 --untracked-files=all', flasher)
@@ -263,15 +263,15 @@ class ContractTests(unittest.TestCase):
         self.assertIn("[System.IO.File]::Move($temporaryPath, $StatePath)", flasher)
         self.assertIn("Remove-Item -LiteralPath $temporaryPath -Force", flasher)
         self.assertIn("Test-ArtifactInventory", flasher)
-        self.assertIn("$expected.Count -ne 48", flasher)
+        self.assertIn("$expected.Count -ne 24", flasher)
         self.assertIn('$GhExe api --method GET "repos/$Repo/actions/runs/$($run.databaseId)/artifacts?per_page=100"', flasher)
         self.assertIn("repos/$Repo/actions/runs/$($run.databaseId)/artifacts?per_page=100", flasher)
-        self.assertIn("exactly the 48 expected unique, unexpired firmware artifacts", flasher)
+        self.assertIn("exactly the 24 expected unique, unexpired firmware artifacts", flasher)
         self.assertIn("Test-ManifestFlashArguments", flasher)
         self.assertIn("--no-stub", flasher)
         self.assertIn("Test-CompletedState", flasher)
         self.assertIn("$ProfileItems = @($Items | Where-Object { $_.Profile -eq $DetectedProfile })", flasher)
-        self.assertIn("$ProfileItems.Count -ne 24", flasher)
+        self.assertIn("$ProfileItems.Count -ne 12", flasher)
         self.assertLess(flasher.index('$Run = Resolve-ArtifactRun'), flasher.index('$state = Read-State $FinalSha $DetectedProfile $Run'))
         self.assertLess(flasher.index('$state = Read-State $FinalSha $DetectedProfile $Run'), flasher.index('if (Test-CompletedState $state $ProfileItems.Count)'))
         self.assertLess(flasher.index('if (Test-CompletedState $state $ProfileItems.Count)'), flasher.index('Invoke-CurrentFlash $item'))
@@ -288,7 +288,7 @@ class ContractTests(unittest.TestCase):
             self.assertNotIn("flash.sh", text)
             self.assertNotIn("flash.bat", text)
             self.assertIn("Flash-CI-Firmware.cmd", text)
-        cmd_wrapper = (REPO_ROOT / 'Flash-CI-Firmware.cmd').read_text(encoding='utf-8')
+        cmd_wrapper = (REPO_ROOT / '.github/Flash-CI-Firmware.cmd').read_text(encoding='utf-8')
         self.assertIn(r'%~dp0scripts\Flash-CI-Firmware.ps1', cmd_wrapper)
 
 

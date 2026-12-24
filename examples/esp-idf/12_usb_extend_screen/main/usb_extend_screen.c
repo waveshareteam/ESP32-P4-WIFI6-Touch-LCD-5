@@ -5,8 +5,7 @@
  */
 
 #include <stdio.h>
-#include "bsp/esp-bsp.h"
-#include "bsp/touch.h"
+#include "lcd5_display.h"
 #include "esp_lcd_touch.h"
 #include "app_usb.h"
 #include "usb_descriptors.h"
@@ -18,8 +17,8 @@
 
 static const char *TAG = "usb_extend_screen";
 
-_Static_assert(USB_EXTEND_SCREEN_H_RES == BSP_LCD_H_RES, "USB display width must match the BSP");
-_Static_assert(USB_EXTEND_SCREEN_V_RES == BSP_LCD_V_RES, "USB display height must match the BSP");
+_Static_assert(USB_EXTEND_SCREEN_H_RES == LCD5_WIDTH, "USB display width must match the LCD5 panel");
+_Static_assert(USB_EXTEND_SCREEN_V_RES == LCD5_HEIGHT, "USB display height must match the LCD5 panel");
 
 void app_main(void)
 {

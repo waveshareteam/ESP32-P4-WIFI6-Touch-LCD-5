@@ -2,6 +2,8 @@
 
 # Schematic-backed hardware validation
 
+This historical table describes the previous BSP. See [Board Manager](COMPONENTS.md) for the current ESP-IDF configuration.
+
 This page records the repository cross-check against
 [the included schematic](../hardware/schematic/ESP32-P4-WIFI6-Touch-LCD-5-Schematic.pdf).
 It is a source/configuration consistency audit, not a board runtime test.

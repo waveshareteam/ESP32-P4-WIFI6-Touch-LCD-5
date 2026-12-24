@@ -23,8 +23,8 @@ ENGLISH_HOME = """<div align="center">
   <h1>Test Product</h1>
   <p><a href="https://example.invalid/actions/workflows/test.yml"><img alt="Build" src="https://example.invalid/badge.svg"></a> <a href="https://example.invalid/license"><img alt="License" src="https://example.invalid/license.svg"></a></p>
   <p><strong>Test product subtitle</strong></p>
-  <p><a href="README_ZH.md">中文</a> · <a href="https://example.invalid/product">🌐 Product</a> · <a href="https://example.invalid/docs">📚 Documentation</a> · <a href="firmware/">📦 Firmware</a> · <a href="examples/esp-idf/">🧩 ESP-IDF</a></p>
-  <img src="assets/product.png" alt="Test Product">
+  <p><a href="README_ZH.md">中文</a> · <a href="https://example.invalid/product">🛒 Product</a> · <a href="https://example.invalid/docs">📖 Documentation</a> · <a href="firmware/">📦 Firmware</a> · <a href="examples/esp-idf/">🧩 ESP-IDF</a></p>
+  <img src="docs/images/product.png" alt="Test Product">
 </div>
 
 ---
@@ -38,8 +38,8 @@ CHINESE_HOME = """<div align="center">
   <h1>Test Product</h1>
   <p><a href="https://example.invalid/actions/workflows/test.yml"><img alt="Build" src="https://example.invalid/badge.svg"></a> <a href="https://example.invalid/license"><img alt="License" src="https://example.invalid/license.svg"></a></p>
   <p><strong>测试产品副标题</strong></p>
-  <p><a href="README.md">English</a> · <a href="https://example.invalid/product">🌐 产品</a> · <a href="https://example.invalid/docs">📚 文档</a> · <a href="firmware/">📦 固件</a> · <a href="examples/esp-idf/">🧩 ESP-IDF</a></p>
-  <img src="assets/product.png" alt="Test Product">
+  <p><a href="README.md">English</a> · <a href="https://example.invalid/product">🛒 产品</a> · <a href="https://example.invalid/docs">📖 文档</a> · <a href="firmware/">📦 固件</a> · <a href="examples/esp-idf/">🧩 ESP-IDF</a></p>
+  <img src="docs/images/product.png" alt="Test Product">
 </div>
 
 ---
@@ -64,11 +64,11 @@ class PolicyRepository:
             "docs/GUIDE_ZH.md",
             "[English](GUIDE.md)\n\n# 指南\n\n## 配置\n",
         )
-        self.write("assets/product.png", b"png")
+        self.write("docs/images/product.png", b"png")
         self.write("firmware/.keep", "")
         self.write("examples/esp-idf/.keep", "")
         self.write(
-            "config/markdown-audit.json",
+            ".github/markdown-audit.json",
             """{
   "homepage_pairs": [{
     "english": "README.md",
@@ -168,26 +168,26 @@ class RepositoryPolicyTests(unittest.TestCase):
         self.repo.write(
             "README.md",
             ENGLISH_HOME.replace(
-                "📚 Documentation", "📚 Documentation · 📦 Components"
+                "📖 Documentation", "📖 Documentation · 📦 Components"
             ),
         )
         self.repo.write(
             "README_ZH.md",
-            CHINESE_HOME.replace("📚 文档", "📦 组件 · 📚 文档"),
+            CHINESE_HOME.replace("📖 文档", "📦 组件 · 📖 文档"),
         )
         self.assertIn("HOMEPAGE_QUICK_LINK_ASYMMETRY", self.codes())
 
     def test_missing_product_quick_link_is_rejected(self) -> None:
         self.repo.write(
             "README.md",
-            ENGLISH_HOME.replace(' · <a href="https://example.invalid/product">🌐 Product</a>', ""),
+            ENGLISH_HOME.replace(' · <a href="https://example.invalid/product">🛒 Product</a>', ""),
         )
         self.assertIn("HOMEPAGE_QUICK_LINK_MISSING", self.codes())
 
     def test_missing_hero_image_is_rejected(self) -> None:
         self.repo.write(
             "README.md",
-            ENGLISH_HOME.replace('  <img src="assets/product.png" alt="Test Product">\n', ""),
+            ENGLISH_HOME.replace('  <img src="docs/images/product.png" alt="Test Product">\n', ""),
         )
         self.assertIn("HOMEPAGE_COMPONENT_MISSING", self.codes())
 
@@ -195,7 +195,7 @@ class RepositoryPolicyTests(unittest.TestCase):
         self.assertEqual([], POLICY.run(SCRIPT.parents[2]))
 
     def test_invalid_homepage_policy_config_is_rejected(self) -> None:
-        self.repo.write("config/markdown-audit.json", "{}")
+        self.repo.write(".github/markdown-audit.json", "{}")
         with self.assertRaisesRegex(ValueError, "homepage_pairs"):
             self.repo.findings()
 

@@ -2,6 +2,12 @@
 
 # CI 发现与路由
 
+[共享构建](../.github/workflows/build.yml)按 [产品配置](../.github/product.json)构建默认芯片配置，生成合并包。
+LCD5 另有两项专属检查。芯片版本工作流生成带版本范围的 ESP-IDF 测试包，并检查组件、文档和出厂文件变动。
+Arduino 分段工作流按编译器生成的 `flash_args` 打包和复核各段。两种专属产物均独立于合并包。
+
+提交问题或变更时请写明芯片版本、示例、主从机固件搭配、外设和实测情况。请隐去日志中的凭据及设备信息，并说明是否涉及出厂镜像。
+
 ESP-IDF 工作流验证 [examples/esp-idf](../examples/esp-idf/) 直属的 12 个第一方工程。
 嵌入组件的测试工程和仓库中的出厂固件会被单独盘点，不会被静默加入产品示例矩阵。
 
@@ -12,8 +18,7 @@ ESP-IDF 工作流验证 [examples/esp-idf](../examples/esp-idf/) 直属的 12 �
 
 | 框架版本线 | CI 精确版本 | 第一方工程数 | 构建任务数 |
 | --- | --- | ---: | ---: |
-| ESP-IDF 5.5 | v5.5.5 | 12 | 24（12 × 2 profile） |
-| ESP-IDF 6.0 | v6.0.2 | 12 | 24（12 × 2 profile） |
+| ESP-IDF | v6.1.1 | 12 | 24（12 × 2 profile） |
 
 更新工作流时需重新核对这些精确标签。构建成功只证明对应提交能够编译，不代表硬件行为
 或出厂固件兼容性已经得到验证。显示、触摸、音频、摄像头、无线和烧录行为必须在目标开发板
@@ -60,11 +65,11 @@ Git diff 决定。
 路由、Markdown 和组件策略辅助脚本均配有合成测试，覆盖文档、直接源码、共享输入、
 固件、重命名/删除、未知路径及不完整 diff。
 
-## 托管组件版本
+## 整板选择
 
-显示示例 07–12 从 ESP Component Registry（waveshare 命名空间）解析 LCD5 BSP `^1.0.4`
-与 HX8394 驱动 `^2.1.0`。默认源码配置选择 rev3.x。独立的板级产品固件
-revision 任务不属于本次示例 CI 变更。
+共享构建与芯片修订版工作流均读取 [product.json](../.github/product.json)，在每个 ESP-IDF 工程中先选择 `esp32_p4_wifi6_touch_lcd_5`。
+选板生成的默认配置在 `sdkconfig.defaults` 之后生效，芯片修订版与 PSRAM 速度由随后加载的修订版文件决定。
+示例 01 和 10 另用 `sdkconfig.defaults.memory` 保持 DIO 模式。
 
 ## ESP32-P4 芯片 revision profile
 
@@ -77,7 +82,7 @@ profile；应使用烧录器的只读探测或其他可信芯片信息确认芯�
 | `rev3_x` | `[3.0, 4.0)` | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=n` 与 `CONFIG_ESP32P4_REV_MIN_300=y` | `CONFIG_SPIRAM_SPEED_250M=y`，250 MHz | 全部 12 个第一方示例的默认值，也是 CI 的当前芯片显式 profile |
 | `rev1_3` | `[1.0, 2.0)`（rev1.x，包括 rev1.3） | `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` 与 `CONFIG_ESP32P4_REV_MIN_100=y` | `CONFIG_SPIRAM_SPEED_200M=y`，200 MHz | 兼容 profile；仅用于已确认的 rev1.x 芯片 |
 
-虽然历史符号名称为 `SELECTS_REV_LESS_V3`，但两条受支持的 IDF 版本线都会为该
+虽然历史符号名称为 `SELECTS_REV_LESS_V3`，但ESP-IDF v6.1.1 会为该
 profile 生成 `CONFIG_ESP32P4_REV_MAX_FULL=199`，因此 `rev1_3` 不支持 2.x revision。
 
 示例固件包同时使用 `rev1_3` 与 `rev3_x` 两个显式 profile 构建并发布。
@@ -89,9 +94,11 @@ profile 生成 `CONFIG_ESP32P4_REV_MAX_FULL=199`，因此 `rev1_3` 不支持 2.x
 
 ```bash
 profile=rev3_x  # 或 rev1_3
+python -m pip install --upgrade esp-bmgr-assist
+IDF_TARGET=esp32p4 idf.py -B "build/$profile" bmgr -b esp32_p4_wifi6_touch_lcd_5
 idf.py -B "build/$profile" \
   -D "SDKCONFIG=$PWD/build/$profile/sdkconfig" \
-  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" \
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;components/gen_bmgr_codes/board_manager.defaults;sdkconfig.defaults.$profile" \
   build
 idf.py -B "build/$profile" -p PORT flash monitor
 ```
@@ -102,13 +109,13 @@ idf.py -B "build/$profile" -p PORT flash monitor
 ## CI 固件包与人工硬件验证
 
 每个必需的 ESP-IDF 构建会按 profile 创建名为
-`firmware-esp-idf-<project-slug>-<version>-<profile>` 的 artifact。12 个直属工程乘以两个
-ESP-IDF 版本和两个 profile，共得到 48 个可独立追溯的固件包。包由该构建真实的
+`firmware-esp-idf-<project-slug>-<version>-<profile>` 的 artifact。12 个直属工程乘以一个
+ESP-IDF 版本和两个 profile，共得到 24 个可独立追溯的固件包。包由该构建真实的
 `flasher_args.json` 生成，保留实际 offset，不猜测固定的 ESP32-P4 offset；其中包含
 `bin/**`、`manifest.json` 与 `metadata/flasher_args.json`。
 包会将构建已验证的 flash mode、size、freq、reset 和 stub 设置作为结构化 manifest 数据
 保留；未知或不安全的 esptool 参数会被拒绝。包内不提供可直接绕过检查的烧录 helper 或命令；
-只能使用仓库根目录的 `Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
+只能使用仓库中的 `.github/Flash-CI-Firmware.cmd` 入口，它会调用受版本控制的 PowerShell
 编排脚本，并要求显式传入 `COMx` 端口。
 打包必须读取实际生成的构建配置（`build/config/sdkconfig.json`，或生成的
 `build/sdkconfig` 回退），并确认所选 profile 的符号（`rev1_3` 为 `SELECTS_REV_LESS_V3=y`、
@@ -120,14 +127,14 @@ ESP-IDF 版本和两个 profile，共得到 48 个可独立追溯的固件包。
 干净、非 detached 的分支且恰有一个已打开、非草稿 PR 时，从稳定的 Windows 入口运行：
 
 ```text
-Flash-CI-Firmware.cmd -SelfTest
-Flash-CI-Firmware.cmd -ListOnly
-Flash-CI-Firmware.cmd -Port COMx [-Baud N]
+.github\Flash-CI-Firmware.cmd -SelfTest
+.github\Flash-CI-Firmware.cmd -ListOnly
+.github\Flash-CI-Firmware.cmd -Port COMx [-Baud N]
 ```
 
 `-SelfTest` 与 `-ListOnly` 是离线检查：不会访问 GitHub、串口设备或 artifact。普通模式
 必须显式传入占位符 `COMx`，绝不猜测串口设备。它只接受最终 PR HEAD SHA 的成功工作流运行，
-且该运行必须报告完整的 48 个预期、唯一且未过期的 firmware artifact；部分 dispatch 运行
+且该运行必须报告完整的 24 个预期、唯一且未过期的 firmware artifact；部分 dispatch 运行
 会被拒绝。随后它只下载选定的准确 artifact，校验 manifest 身份、每个相对二进制路径、大小、
 SHA-256、offset、重叠和 32 MiB flash 边界；之后还要求 esptool 成功退出并输出
 `Hash of data verified`。
@@ -141,5 +148,5 @@ PCB/电气 revision 确认。每次烧录后，用户必须实际检查硬件并
 或旧 schema 时会自动重置。状态写入会先在同一目录创建临时文件，再原子替换或移动到状态文件。
 
 这些 CI 固件包是测试输出，不是仓库内的出厂固件。CI 构建和完整性门禁不代表已完成物理
-测试。每块板只执行与探测所得 profile 匹配的 24 项；若要覆盖两个 profile，需要使用适配的
-开发板完成总计 48 项显式硬件验证。
+测试。每块板只执行与探测所得 profile 匹配的 12 项；若要覆盖两个 profile，需要使用适配的
+开发板完成总计 24 项显式硬件验证。
